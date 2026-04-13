@@ -59,9 +59,9 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
             {!collapsed && <span>Inventory</span>}
           </NavLink>
 
-          <NavLink to="/purchase-orders" className="sidebar__link">
+          <NavLink to="/orders" className="sidebar__link">
             <ClipboardList size={18} />
-            {!collapsed && <span>Orders</span>}
+            {!collapsed && <span>Purchase Orders</span>}
           </NavLink>
 
           <NavLink to="/logs" className="sidebar__link">

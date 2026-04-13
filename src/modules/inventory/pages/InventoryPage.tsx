@@ -1,3 +1,4 @@
+import { TextAlignCenter } from "lucide-react";
 import { useState } from "react";
 
 type InventoryItem = {
@@ -18,12 +19,17 @@ const dummyInventory: InventoryItem[] = [
 ];
 
 const thStyle = {
-  padding: "12px",
+  // padding: "12px",
   cursor: "pointer",
+
   userSelect: "none" as const,
 };
 
-
+const thStyleNonClick = {
+  paddingTop: "12px",
+  paddingBottom: "12px",
+  userSelect: "none" as const,
+};
 
 export default function InventoryPage() {
   const [sortKey, setSortKey] = useState<keyof InventoryItem>("updated");
@@ -163,10 +169,10 @@ export default function InventoryPage() {
           overflow: "hidden",
         }}
       >
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse",paddingLeft: "12px", }}>
           <thead>
-            <tr style={{ textAlign: "left", background: "rgba(148, 163, 184, 0.1)" }}>
-              <th style={thStyle} onClick={() => handleSort("id")}>
+            <tr style={{ textAlign: "left", paddingRight: "12px", background: "rgba(148, 163, 184, 0.1)" }}>
+              <th style={{ ...thStyle, paddingLeft: "12px" }} onClick={() => handleSort("id")}>
                 Item {getSortIndicator("id")}
               </th>
 
@@ -188,6 +194,9 @@ export default function InventoryPage() {
 
               <th style={thStyle} onClick={() => handleSort("updated")}>
                 Last Updated {getSortIndicator("updated")}
+              </th>
+              <th style={thStyleNonClick}>
+                Status
               </th>
             </tr>
           </thead>

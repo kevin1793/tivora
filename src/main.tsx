@@ -15,6 +15,9 @@ import RolesPage from "./modules/roles/pages/RolesPage";
 import InvoicesPage from "./modules/invoices/pages/InvoicesPage";
 import ExpensesPage from "./modules/expenses/pages/ExpensesPage";
 import InventoryPage from "./modules/inventory/pages/InventoryPage";
+import OrdersPage from "./modules/orders/pages/OrdersPage";
+import LogsPage from "./modules/logs/pages/LogsPage";
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <ThemeProvider>
     <BrowserRouter>
@@ -31,6 +34,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/expenses" element={<ExpensesPage />} />
           <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/logs" element={<LogsPage />} />
+          <Route path="/orders" element={<OrdersPage />} />
           {/* <Route path="/reports" element={<ReportsPage />} /> */}
 
           <Route path="*" element={<h1>404 - Not Found</h1>} />
