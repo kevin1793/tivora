@@ -1,0 +1,133 @@
+/* Sidebar container */
+.sidebar {
+  width: 260px;
+  height: 100vh;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Logo */
+.sidebar__logo {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 6px 10px 22px;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+/* Navigation */
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Section */
+.sidebar__section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 6px;
+}
+
+/* Section label (modern SaaS header style) */
+.sidebar__label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  color: rgba(100, 116, 139, 0.95);
+
+  margin: 10px 8px 6px;
+  padding-left: 4px;
+
+  display: flex;
+  align-items: center;
+}
+
+/* Optional subtle accent line */
+.sidebar__label::before {
+  content: "";
+  width: 10px;
+  height: 2px;
+  margin-right: 8px;
+  background: var(--primary);
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+/* Link base */
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 10px 12px;
+  border-radius: 10px;
+
+  color: var(--text);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+
+  transition: all 0.2s ease;
+}
+
+/* Hover effect (modern soft lift) */
+.sidebar__link:hover {
+  background: rgba(37, 99, 235, 0.08);
+  transform: translateX(2px);
+}
+
+/* Active link (modern pill + accent bar) */
+.sidebar__link.active {
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--primary);
+}
+
+/* Active indicator bar */
+.sidebar__link.active::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 20%;
+  height: 60%;
+  width: 3px;
+  border-radius: 6px;
+  background: var(--primary);
+}
+
+/* Optional subtle divider feel */
+.sidebar__section:not(:last-child) {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  margin-bottom: 6px;
+}
+
+
+/* Smooth transition */
+.sidebar {
+  width: 260px;
+  transition: width 0.25s ease;
+}
+
+/* Collapsed state */
+.sidebar.collapsed {
+  width: 72px;
+}
+
+/* Center icons when collapsed */
+/* When collapsed: center icons */
+.sidebar.collapsed .sidebar__link {
+  justify-content: center;
+  gap: 0;
+}
+
+/* Hide label spacing fix */
+.sidebar.collapsed .sidebar__section {
+  align-items: center;
+}
