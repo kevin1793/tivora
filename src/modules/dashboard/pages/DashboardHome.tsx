@@ -284,6 +284,7 @@ function ActionButton({ label }: any) {
         background: "var(--card)",
         cursor: "pointer",
         fontSize: "13px",
+        color: "var(--text)",
       }}
     >
       + {label}

@@ -8,12 +8,26 @@ import {
   Boxes,
   ClipboardList,
   BarChart3,
-  Settings
+  Settings,
+  LogOut
 } from "lucide-react";
+
+import { logout } from "../../modules/auth/auth"; // adjust path if needed
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../modules/auth/AuthProvider";
+
 
 import "./sidebar.css";
 
 export default function Sidebar({ collapsed }: { collapsed: boolean }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const handleLogout = async () => {
+    await logout(user);
+    navigate("/login");
+  };
+
   return (
     <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
       <div className="sidebar__logo">
@@ -77,6 +91,21 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
             <Settings size={18} />
             {!collapsed && <span>Settings</span>}
           </NavLink>
+        </div>
+
+        <div className="sidebar__section">
+          {!collapsed && <p className="sidebar__label">ACCOUNT</p>}
+
+          <button
+            onClick={async () => {
+              await handleLogout();
+              navigate("/login");
+            }}
+            className="sidebar__link sidebar__logout"
+          >
+            <LogOut size={18} />
+            {!collapsed && <span>Logout</span>}
+          </button>
         </div>
 
       </nav>
