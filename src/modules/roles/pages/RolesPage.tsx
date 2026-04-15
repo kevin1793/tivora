@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { createRole, getRoles } from "../services/roleService";
 
 type Role = {
   id: string;
@@ -10,82 +11,90 @@ type Role = {
 const modules = ["users", "roles", "invoices", "inventory", "logs"];
 const actions = ["read", "write", "manage"];
 
-const dummyRoles: Role[] = [
-  {
-    id: "1",
-    name: "Admin",
-    description: "Full access to all modules and settings",
-    permissions: [
-      "users.read",
-      "users.write",
-      "roles.manage",
-      "invoices.manage",
-      "inventory.manage",
-      "logs.read",
-    ],
-  },
-];
+/* ================= HELPERS ================= */
 
-export default function RolesPage() {
-  const [roles, setRoles] = useState<Role[]>(dummyRoles);
-  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+function groupPermissions(perms: string[]) {
+  const grouped: Record<string, string[]> = {};
 
-  // modal state
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [desc, setDesc] = useState("");
-  const [permissions, setPermissions] = useState<string[]>([]);
-
-  function togglePermission(key: string) {
-    setPermissions((prev) =>
-      prev.includes(key)
-        ? prev.filter((p) => p !== key)
-        : [...prev, key]
-    );
+  for (const perm of perms) {
+    const [module, action] = perm.split(".");
+    if (!grouped[module]) grouped[module] = [];
+    grouped[module].push(action);
   }
 
-  function handleCreateRole() {
-    const newRole: Role = {
-      id: Date.now().toString(),
-      name,
-      description: desc,
-      permissions,
-    };
+  return grouped;
+}
 
-    setRoles((prev) => [newRole, ...prev]);
+/* ================= PAGE ================= */
 
-    // reset
-    setName("");
-    setDesc("");
-    setPermissions([]);
-    setOpen(false);
+export default function RolesPage() {
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const [form, setForm] = useState({
+    name: "",
+    description: "",
+    permissions: [] as string[],
+  });
+
+  useEffect(() => {
+    async function loadRoles() {
+      try {
+        const data = await getRoles();
+        setRoles(data);
+      } catch (err) {
+        console.error("Failed to load roles", err);
+      }
+    }
+
+    loadRoles();
+  }, []);
+
+  function togglePermission(key: string) {
+    setForm((prev) => ({
+      ...prev,
+      permissions: prev.permissions.includes(key)
+        ? prev.permissions.filter((p) => p !== key)
+        : [...prev.permissions, key],
+    }));
+  }
+
+  function resetForm() {
+    setForm({
+      name: "",
+      description: "",
+      permissions: [],
+    });
+  }
+
+  async function handleCreateRole() {
+    if (!form.name.trim()) return;
+
+    try {
+      const newRole = await createRole(form);
+      setRoles((prev) => [newRole, ...prev]);
+
+      resetForm();
+      setOpen(false);
+    } catch (err) {
+      console.error("Failed to create role", err);
+    }
   }
 
   return (
     <div style={{ padding: "10px" }}>
       <h1 style={{ marginBottom: "10px" }}>Roles</h1>
 
-      {/* Top action bar */}
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "15px" }}>
-        <div />
-
-        <button
-          onClick={() => setOpen(true)}
-          style={{
-            padding: "10px 14px",
-            borderRadius: "8px",
-            border: "none",
-            background: "var(--primary)",
-            color: "white",
-            cursor: "pointer",
-          }}
-        >
+      {/* HEADER ACTION */}
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "15px" }}>
+        <button onClick={() => setOpen(true)} style={primaryBtn}>
           + Create Role
         </button>
       </div>
 
       <div style={{ display: "flex", gap: "20px" }}>
-        {/* Left roles list */}
+        {/* LEFT LIST */}
         <div style={{ flex: 1 }}>
           {roles.map((role) => (
             <div
@@ -111,43 +120,44 @@ export default function RolesPage() {
           ))}
         </div>
 
-        {/* Right permissions view */}
-        <div
-          style={{
-            flex: 1,
-            padding: "16px",
-            borderRadius: "12px",
-            border: "1px solid var(--border)",
-            background: "var(--card)",
-          }}
-        >
+        {/* RIGHT PANEL */}
+        <div style={panelStyle}>
           {selectedRole ? (
             <>
               <h2>{selectedRole.name}</h2>
+              <p style={{ opacity: 0.7, fontSize: "13px" }}>
+                {selectedRole.description}
+              </p>
 
-              <div style={{ marginTop: "10px" }}>
-                {selectedRole.permissions.map((perm) => (
-                  <span
-                    key={perm}
-                    style={{
-                      display: "inline-block",
-                      margin: "4px",
-                      padding: "6px 10px",
-                      borderRadius: "999px",
-                      fontSize: "12px",
-                      background: "rgba(37, 99, 235, 0.1)",
-                      color: "var(--primary)",
-                    }}
-                  >
-                    {perm}
-                  </span>
-                ))}
+              <div style={{ marginTop: "15px" }}>
+                {Object.entries(groupPermissions(selectedRole.permissions)).map(
+                  ([module, actions]) => (
+                    <div key={module} style={{ marginBottom: "18px" }}>
+                      <div style={{ fontWeight: 600, fontSize: "13px", marginBottom: "6px" }}>
+                        {module.charAt(0).toUpperCase() + module.slice(1)}
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "6px",
+                          flexWrap: "wrap",
+                          marginTop: "5px",
+                        }}
+                      >
+                        {actions.map((action) => (
+                          <span key={action} style={pill}>
+                            {action}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                )}
               </div>
             </>
           ) : (
-            <p style={{ opacity: 0.6 }}>
-              Select a role to view permissions
-            </p>
+            <p style={{ opacity: 0.6 }}>Select a role to view permissions</p>
           )}
         </div>
       </div>
@@ -156,47 +166,50 @@ export default function RolesPage() {
       {open && (
         <div style={overlayStyle}>
           <div style={modalStyle}>
-            <h2 style={{ marginBottom: "10px" }}>Create Role</h2>
+            <h2>Create Role</h2>
 
-            {/* Inputs */}
             <input
               placeholder="Role name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={form.name}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, name: e.target.value }))
+              }
               style={inputStyle}
             />
 
             <textarea
               placeholder="Description"
-              value={desc}
-              onChange={(e) => setDesc(e.target.value)}
-              style={{ ...inputStyle, height: "60px" }}
+              value={form.description}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, description: e.target.value }))
+              }
+              style={{ ...inputStyle, height: "70px" }}
             />
 
-            {/* Permissions */}
-            <div style={{ marginTop: "10px" }}>
-              <h4 style={{ marginBottom: "8px" }}>Permissions</h4>
+            {/* PERMISSION MATRIX */}
+            <div style={{ marginTop: "12px" }}>
+              <h4>Permissions</h4>
 
               {modules.map((module) => (
-                <div key={module} style={{ marginBottom: "10px" }}>
-                  <strong style={{ fontSize: "13px" }}>{module}</strong>
+                <div key={module} style={{ marginTop: "12px" }}>
+                  <div style={{ fontSize: "13px", fontWeight: 600 }}>
+                    {module.charAt(0).toUpperCase() + module.slice(1)}
+                  </div>
 
-                  <div style={{ display: "flex", gap: "6px", marginTop: "6px", flexWrap: "wrap" }}>
+                  <div style={permWrap}>
                     {actions.map((action) => {
                       const key = `${module}.${action}`;
-                      const active = permissions.includes(key);
+                      const active = form.permissions.includes(key);
 
                       return (
                         <button
                           key={key}
                           onClick={() => togglePermission(key)}
                           style={{
-                            padding: "6px 10px",
-                            borderRadius: "999px",
-                            border: "1px solid var(--border)",
-                            cursor: "pointer",
-                            fontSize: "12px",
-                            background: active ? "var(--primary)" : "transparent",
+                            ...permBtn,
+                            background: active
+                              ? "var(--primary)"
+                              : "transparent",
                             color: active ? "#fff" : "var(--text)",
                           }}
                         >
@@ -209,29 +222,20 @@ export default function RolesPage() {
               ))}
             </div>
 
-            {/* Actions */}
-            <div
-              style={{
-                marginTop: "15px",
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: "10px",
-              }}
-            >
-              <button onClick={() => setOpen(false)}>Cancel</button>
-
+            {/* ACTIONS */}
+            <div style={modalActions}>
               <button
-                onClick={handleCreateRole}
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  border: "none",
-                  background: "var(--primary)",
-                  color: "white",
-                  cursor: "pointer",
+                onClick={() => {
+                  resetForm();
+                  setOpen(false);
                 }}
+                style={ghostBtn}
               >
-                Create
+                Cancel
+              </button>
+
+              <button onClick={handleCreateRole} style={primaryBtn}>
+                Create Role
               </button>
             </div>
           </div>
@@ -242,6 +246,23 @@ export default function RolesPage() {
 }
 
 /* ================= STYLES ================= */
+
+const panelStyle = {
+  flex: 1,
+  padding: "16px",
+  borderRadius: "12px",
+  border: "1px solid var(--border)",
+  background: "var(--card)",
+};
+
+const pill = {
+  display: "inline-block",
+  padding: "6px 10px",
+  borderRadius: "999px",
+  fontSize: "12px",
+  background: "rgba(37, 99, 235, 0.1)",
+  color: "var(--primary)",
+};
 
 const overlayStyle = {
   position: "fixed" as const,
@@ -256,7 +277,7 @@ const modalStyle = {
   background: "var(--card)",
   padding: "20px",
   borderRadius: "12px",
-  width: "420px",
+  width: "450px",
   border: "1px solid var(--border)",
 };
 
@@ -268,4 +289,44 @@ const inputStyle = {
   border: "1px solid var(--border)",
   background: "transparent",
   color: "var(--text)",
+};
+
+const permWrap = {
+  display: "flex",
+  gap: "6px",
+  flexWrap: "wrap" as const,
+  marginTop: "6px",
+};
+
+const permBtn = {
+  padding: "6px 10px",
+  borderRadius: "999px",
+  border: "1px solid var(--border)",
+  cursor: "pointer",
+  fontSize: "12px",
+};
+
+const modalActions = {
+  display: "flex",
+  justifyContent: "flex-end",
+  gap: "10px",
+  marginTop: "15px",
+};
+
+const primaryBtn = {
+  padding: "10px 14px",
+  borderRadius: "8px",
+  border: "none",
+  background: "var(--primary)",
+  color: "#fff",
+  cursor: "pointer",
+};
+
+const ghostBtn = {
+  padding: "10px 14px",
+  borderRadius: "8px",
+  border: "1px solid var(--border)",
+  background: "transparent",
+  color: "var(--text)",
+  cursor: "pointer",
 };
