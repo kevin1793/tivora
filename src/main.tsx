@@ -24,6 +24,9 @@ import LogsPage from "./modules/logs/pages/LogsPage";
 // 🎨 STYLES
 import "./styles/theme.css";
 import "./index.css";
+import EmployeesPage from "./modules/employees/pages/EmployeesPage";
+import VisitsPage from "./modules/visits/pages/VisitsPage";
+import PatientsPage from "./modules/patients/pages/PatientsPage";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -52,6 +55,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               <Route path="/inventory" element={<InventoryPage />} />
               <Route path="/logs" element={<LogsPage />} />
               <Route path="/orders" element={<OrdersPage />} />
+              <Route path="/employees" element={<EmployeesPage />} />
+              <Route path="/visits"  element={<VisitsPage />} />
+              <Route path="/patients" element={<PatientsPage />} />
 
               {/* 404 inside protected app */}
               <Route path="*" element={<h1>404 - Not Found</h1>} />

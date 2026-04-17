@@ -1,7 +1,7 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
-  Users,
+  UserCog,
   Shield,
   FileText,
   DollarSign,
@@ -9,13 +9,14 @@ import {
   ClipboardList,
   BarChart3,
   Settings,
-  LogOut
+  LogOut,
+  User,
+  CalendarClock,
+  Heart,
 } from "lucide-react";
 
-import { logout } from "../../modules/auth/auth"; // adjust path if needed
-import { useNavigate } from "react-router-dom";
+import { logout } from "../../modules/auth/auth";
 import { useAuth } from "../../modules/auth/AuthProvider";
-
 
 import "./sidebar.css";
 
@@ -30,14 +31,16 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
 
   return (
     <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+      {/* ================= LOGO ================= */}
       <div className="sidebar__logo">
         {collapsed ? "T" : "Tivora"}
       </div>
 
       <nav className="sidebar__nav">
 
+        {/* ================= SYSTEM ================= */}
         <div className="sidebar__section">
-          {!collapsed && <p className="sidebar__label">MAIN</p>}
+          {!collapsed && <p className="sidebar__label">SYSTEM</p>}
 
           <NavLink to="/" className="sidebar__link">
             <LayoutDashboard size={18} />
@@ -45,18 +48,29 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
           </NavLink>
         </div>
 
+        {/* ================= CORE OPERATIONS ================= */}
         <div className="sidebar__section">
-          {!collapsed && <p className="sidebar__label">MANAGEMENT</p>}
+          {!collapsed && <p className="sidebar__label">CORE OPERATIONS</p>}
 
-          <NavLink to="/users" className="sidebar__link">
-            <Users size={18} />
-            {!collapsed && <span>Users</span>}
+          <NavLink to="/patients" className="sidebar__link">
+            <Heart size={18} />
+            {!collapsed && <span>Patients</span>}
           </NavLink>
 
-          <NavLink to="/roles" className="sidebar__link">
-            <Shield size={18} />
-            {!collapsed && <span>Roles</span>}
+          <NavLink to="/employees" className="sidebar__link">
+            <User size={18} />
+            {!collapsed && <span>Employees</span>}
           </NavLink>
+
+          <NavLink to="/visits" className="sidebar__link">
+            <CalendarClock size={18} />
+            {!collapsed && <span>Visits</span>}
+          </NavLink>
+        </div>
+
+        {/* ================= FINANCE ================= */}
+        <div className="sidebar__section">
+          {!collapsed && <p className="sidebar__label">FINANCE</p>}
 
           <NavLink to="/invoices" className="sidebar__link">
             <FileText size={18} />
@@ -67,6 +81,11 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
             <DollarSign size={18} />
             {!collapsed && <span>Expenses</span>}
           </NavLink>
+        </div>
+
+        {/* ================= INVENTORY ================= */}
+        <div className="sidebar__section">
+          {!collapsed && <p className="sidebar__label">INVENTORY</p>}
 
           <NavLink to="/inventory" className="sidebar__link">
             <Boxes size={18} />
@@ -77,6 +96,21 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
             <ClipboardList size={18} />
             {!collapsed && <span>Purchase Orders</span>}
           </NavLink>
+        </div>
+
+        {/* ================= SYSTEM MANAGEMENT ================= */}
+        <div className="sidebar__section">
+          {!collapsed && <p className="sidebar__label">SYSTEM MANAGEMENT</p>}
+
+          <NavLink to="/users" className="sidebar__link">
+            <UserCog size={18} />
+            {!collapsed && <span>Users</span>}
+          </NavLink>
+
+          <NavLink to="/roles" className="sidebar__link">
+            <Shield size={18} />
+            {!collapsed && <span>Roles</span>}
+          </NavLink>
 
           <NavLink to="/logs" className="sidebar__link">
             <BarChart3 size={18} />
@@ -84,6 +118,7 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
           </NavLink>
         </div>
 
+        {/* ================= SETTINGS ================= */}
         <div className="sidebar__section">
           {!collapsed && <p className="sidebar__label">SETTINGS</p>}
 
@@ -93,14 +128,12 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
           </NavLink>
         </div>
 
+        {/* ================= ACCOUNT ================= */}
         <div className="sidebar__section">
           {!collapsed && <p className="sidebar__label">ACCOUNT</p>}
 
           <button
-            onClick={async () => {
-              await handleLogout();
-              navigate("/login");
-            }}
+            onClick={handleLogout}
             className="sidebar__link sidebar__logout"
           >
             <LogOut size={18} />
