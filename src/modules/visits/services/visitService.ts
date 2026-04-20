@@ -17,8 +17,8 @@ export type Visit = {
   patientId: string;
   employeeId: string;
 
-  date: string; // ISO string recommended
-  duration?: number;
+  start: string; // ISO string
+  end: string;   // ISO string
 
   status: "scheduled" | "completed" | "cancelled";
 
@@ -32,8 +32,8 @@ export type CreateVisitPayload = {
   patientId: string;
   employeeId: string;
 
-  date: string;
-  duration?: number;
+  start: string;
+  end: string;
 
   status?: Visit["status"];
 
@@ -58,8 +58,8 @@ export async function getVisits(): Promise<Visit[]> {
       patientId: data.patientId ?? "",
       employeeId: data.employeeId ?? "",
 
-      date: data.date ?? "",
-      duration: data.duration ?? null,
+      start: data.start ?? "",
+      end: data.end ?? "",
 
       status: data.status ?? "scheduled",
 
@@ -78,8 +78,8 @@ export async function createVisit(payload: CreateVisitPayload) {
     patientId: payload.patientId,
     employeeId: payload.employeeId,
 
-    date: payload.date,
-    duration: payload.duration ?? 0,
+    start: payload.start,
+    end: payload.end,
 
     status: payload.status ?? "scheduled",
 
@@ -114,4 +114,16 @@ export async function updateVisit(
 export async function deleteVisit(visitId: string) {
   const ref = doc(db, VISITS_COLLECTION, visitId);
   await deleteDoc(ref);
+}
+
+export async function updateVisitStatus(
+  visitId: string,
+  status: "scheduled" | "completed" | "cancelled"
+) {
+  const ref = doc(db, VISITS_COLLECTION, visitId);
+
+  await updateDoc(ref, {
+    status,
+    updatedAt: serverTimestamp(),
+  });
 }

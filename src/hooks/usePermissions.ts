@@ -1,6 +1,5 @@
 import { useAuth } from "../modules/auth/AuthProvider";
 import { useEffect, useState } from "react";
-import { getRoles } from "../modules/roles/services/roleService";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase/firebase";
 
@@ -17,65 +16,85 @@ export function usePermissions() {
   const [role, setRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadRole() {
-      try {
-        if (!user) {
-          setRole(null);
-          setLoading(false);
-          return;
-        }
+useEffect(() => {
+  async function loadRole() {
+    try {
+      setLoading(true);
 
-        console.log("🔥 AUTH USER UID:", user.uid);
-
-        // 1. GET USER PROFILE FROM FIRESTORE
-        const userRef = doc(db, "users", user.uid);
-        const userSnap = await getDoc(userRef);
-
-        if (!userSnap.exists()) {
-          console.warn("❌ No user document found in Firestore");
-          setRole(null);
-          setLoading(false);
-          return;
-        }
-
-        const userData = userSnap.data();
-        console.log("🔥 USER DOC DATA:", userData);
-
-        const userRoleName = userData?.role?.toLowerCase();
-
-        if (!userRoleName) {
-          console.warn("❌ User has no role assigned");
-          setRole(null);
-          setLoading(false);
-          return;
-        }
-
-        // 2. GET ALL ROLES
-        const roles = await getRoles();
-        console.log("🔥 ROLES FROM FIREBASE:", roles);
-
-        // 3. MATCH ROLE
-        const userRole = roles.find(
-          (r) => r.name.toLowerCase() === userRoleName
-        );
-
-        console.log("🔥 MATCHED ROLE:", userRole);
-
-        setRole(userRole || null);
-        setLoading(false);
-      } catch (err) {
-        console.error("❌ usePermissions error:", err);
+      if (!user) {
         setRole(null);
-        setLoading(false);
+        setLoading(false); // ✅ FIX
+        return;
       }
-    }
 
-    loadRole();
-  }, [user]);
+      const userRef = doc(db, "users", user.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (!userSnap.exists()) {
+        setRole(null);
+        setLoading(false); // ✅ FIX
+        return;
+      }
+
+      const userData = userSnap.data();
+
+      if (!userData?.roleId) {
+        setRole(null);
+        setLoading(false); // ✅ FIX
+        return;
+      }
+
+      const roleRef = doc(db, "roles", userData.roleId);
+      const roleSnap = await getDoc(roleRef);
+
+      if (!roleSnap.exists()) {
+        setRole(null);
+        setLoading(false); // ✅ FIX
+        return;
+      }
+
+      const roleData = roleSnap.data();
+
+      setRole({
+        id: roleSnap.id,
+        ...(roleData as any),
+      });
+
+      setLoading(false); // ✅ FIX (success path)
+    } catch (err) {
+      console.error(err);
+      setRole(null);
+      setLoading(false); // ✅ FIX
+    }
+  }
+
+  loadRole();
+}, [user]);
 
   function can(permission: string) {
-    return role?.permissions.includes(permission) ?? false;
+    if (loading) return false;
+    if (!role) return false;
+
+    if (role.permissions.includes("*")) return true;
+
+    if (role.permissions.includes("manage")) return true;
+
+    const hierarchy = {
+      read: 1,
+      write: 2,
+      manage: 3,
+    };
+
+    const [module, action] = permission.split(".");
+    const requiredLevel = hierarchy[action] ?? 0;
+
+    return role.permissions.some((p) => {
+      const [pModule, pAction] = p.split(".");
+
+      if (pModule !== module) return false;
+
+      return (hierarchy[pAction] ?? 0) >= requiredLevel;
+    });
   }
 
   return { role, can, loading };

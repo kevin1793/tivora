@@ -7,6 +7,7 @@ import {
   updateDoc,
   deleteDoc,
   serverTimestamp,
+  getDoc
 } from "firebase/firestore";
 
 /* ================= TYPES ================= */
@@ -82,4 +83,22 @@ export async function updateUser(
 export async function deleteUser(userId: string) {
   const ref = doc(db, "users", userId);
   await deleteDoc(ref);
+}
+
+export async function getUserProfile(userId: string): Promise<User | null> {
+  const ref = doc(db, "users", userId);
+  const snap = await getDoc(ref);
+
+  if (!snap.exists()) return null;
+
+  const data = snap.data();
+
+  return {
+    id: snap.id,
+    name: data.name ?? "",
+    email: data.email ?? "",
+    roleId: data.roleId ?? "",
+    status: data.status ?? "invited",
+    createdAt: data.createdAt,
+  };
 }

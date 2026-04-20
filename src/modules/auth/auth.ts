@@ -18,10 +18,14 @@ export async function login(email: string, password: string) {
 
   const user = result.user;
 
-  // ensure user exists in DB
-  await ensureUserProfile(user);
+  console.log("🔥 LOGIN SUCCESS:", user.uid);
 
-  // audit log
+  console.log("🚀 CALLING ensureUserProfile...");
+
+  const profile = await ensureUserProfile(user);
+
+  console.log("✅ PROFILE RESULT:", profile);
+
   await createAuthLog({
     uid: user.uid,
     email: user.email!,
@@ -33,7 +37,7 @@ export async function login(email: string, password: string) {
 }
 
 /* ================= LOGOUT ================= */
-export const logout = async (user: any) => {
+export const logout = async (user: User | null) => {
   if (user) {
     await createAuthLog({
       uid: user.uid,

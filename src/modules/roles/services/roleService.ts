@@ -1,4 +1,3 @@
-import { db } from "../../../firebase/firebase";
 import {
   addDoc,
   collection,
@@ -10,6 +9,8 @@ import {
   query,
   where,
 } from "firebase/firestore";
+
+import { db } from "../../../firebase/firebase";
 
 /* ================= TYPES ================= */
 
@@ -88,20 +89,17 @@ export async function deleteRole(roleId: string) {
 /* ================= INIT DEFAULT ROLE ================= */
 
 export async function ensureDefaultRoles() {
-  // 🔍 Check if Admin role already exists
   const q = query(
     collection(db, "roles"),
-    where("name", "==", "Admin")
+    where("name", "==", "admin") // ✅ FIXED lowercase
   );
 
   const snapshot = await getDocs(q);
 
-  // ✅ If Admin exists → do nothing
   if (!snapshot.empty) return;
 
-  // 🚀 Otherwise create it
   await createRole({
-    name: "Admin",
+    name: "admin", // ✅ FIXED lowercase
     description: "Full system access",
     permissions: getAllPermissions(),
   });
@@ -109,7 +107,7 @@ export async function ensureDefaultRoles() {
   console.log("✅ Default Admin role created");
 }
 
-/* ================= INIT GUARD (SAFE ONCE) ================= */
+/* ================= INIT GUARD ================= */
 
 let initialized = false;
 
@@ -118,4 +116,24 @@ export async function ensureDefaultRolesOnce() {
   initialized = true;
 
   await ensureDefaultRoles();
+}
+
+/* ================= GET ADMIN ROLE ================= */
+
+export async function getAdminRole() {
+  const q = query(
+    collection(db, "roles"),
+    where("name", "==", "admin")
+  );
+
+  const snapshot = await getDocs(q);
+
+  if (snapshot.empty) return null;
+
+  const docSnap = snapshot.docs[0];
+
+  return {
+    id: docSnap.id,
+    ...docSnap.data(),
+  } as Role;
 }
