@@ -12,6 +12,7 @@ import {
   LogOut,
   User,
   CalendarClock,
+  ReceiptText,
   Heart,
 } from "lucide-react";
 
@@ -52,10 +53,10 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
         <div className="sidebar__section">
           {!collapsed && <p className="sidebar__label">CORE OPERATIONS</p>}
 
-          <NavLink to="/patients" className="sidebar__link">
+          {/* <NavLink to="/patients" className="sidebar__link">
             <Heart size={18} />
             {!collapsed && <span>Patients</span>}
-          </NavLink>
+          </NavLink> */}
 
           <NavLink to="/employees" className="sidebar__link">
             <User size={18} />
@@ -65,6 +66,11 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
           <NavLink to="/visits" className="sidebar__link">
             <CalendarClock size={18} />
             {!collapsed && <span>Visits</span>}
+          </NavLink>
+
+          <NavLink to="/claims" className="sidebar__link">
+            <ReceiptText size={18} />
+            {!collapsed && <span>Claims</span>}
           </NavLink>
         </div>
 
