@@ -12,116 +12,176 @@ import {
 
 import { useEffect, useMemo, useState } from "react";
 import { getClaims, type Claim } from "../../claims/services/claimService";
+import { getVisits } from "../../visits/services/visitService"; 
+import { getEmployees } from "../../employees/services/employeeService";
+
+/* ================= TYPES ================= */
+
+type Range = "this" | "last";
 
 /* ================= PAGE ================= */
 
 export default function FinanceDashboard() {
   const [claims, setClaims] = useState<Claim[]>([]);
-  const [range, setRange] = useState<"this" | "last">("this");
+  const [visits, setVisits] = useState<any[]>([]);
+  const [employees, setEmployees] = useState<any[]>([]);
+
+  const [range, setRange] = useState<Range>("this");
 
   useEffect(() => {
     load();
   }, []);
 
   async function load() {
-    const data = await getClaims();
-    setClaims(data);
+    const [c, v, e] = await Promise.all([
+      getClaims(),
+      getVisits(),
+      getEmployees(),
+    ]);
+
+    setClaims(c);
+    setVisits(v);
+    setEmployees(e);
   }
 
   /* ================= DATE HELPERS ================= */
 
-  function getMonthBounds(type: "this" | "last") {
+  function formatMoney(value: number) {
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+  function inRange(dateStr: string, range: Range) {
+    const d = new Date(dateStr);
     const now = new Date();
 
-    if (type === "last") {
-      return {
-        start: new Date(now.getFullYear(), now.getMonth() - 1, 1),
-        end: new Date(now.getFullYear(), now.getMonth(), 0),
-      };
+    if (range === "this") {
+      return (
+        d.getMonth() === now.getMonth() &&
+        d.getFullYear() === now.getFullYear()
+      );
     }
 
-    return {
-      start: new Date(now.getFullYear(), now.getMonth(), 1),
-      end: new Date(now.getFullYear(), now.getMonth() + 1, 0),
-    };
+    const last = new Date(now);
+    last.setMonth(now.getMonth() - 1);
+
+    return (
+      d.getMonth() === last.getMonth() &&
+      d.getFullYear() === last.getFullYear()
+    );
   }
 
-  function inRange(dateStr: string, start: Date, end: Date) {
-    const d = new Date(dateStr);
-    return d >= start && d <= end;
-  }
+  function Metric({ label, value, color }: any) {
+  return (
+    <div
+      style={{
+        padding: "12px",
+        borderRadius: "12px",
+        border: "1px solid var(--border)",
+        background: "rgba(255,255,255,0.02)",
+      }}
+    >
+      <div style={{ fontSize: 12, opacity: 0.6 }}>
+        {label}
+      </div>
 
-  /* ================= REVENUE RULE ================= */
+      <div
+        style={{
+          fontSize: 18,
+          fontWeight: 700,
+          marginTop: 6,
+          color: color || "var(--text)",
+        }}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
 
-  function getRevenue(c: Claim) {
-    if (c.state === "paid") return c.amount;
-    if (c.state === "partially_paid") return c.paidAmount ?? 0;
-    return 0;
-  }
-
-  /* ================= FILTERED CLAIMS ================= */
+  /* ================= FILTERED DATA ================= */
 
   const filteredClaims = useMemo(() => {
-    const { start, end } = getMonthBounds(range);
-    return claims.filter((c) => inRange(c.date, start, end));
+    return claims.filter((c) => inRange(c.date, range));
   }, [claims, range]);
 
-  /* ================= METRICS ================= */
+  const filteredVisits = useMemo(() => {
+    return visits.filter(
+      (v) => v.status === "completed" && inRange(v.start, range)
+    );
+  }, [visits, range]);
 
-  const totalRevenue = useMemo(() => {
-    return filteredClaims.reduce((sum, c) => sum + getRevenue(c), 0);
+  /* ================= REVENUE ================= */
+
+  const revenue = useMemo(() => {
+    return filteredClaims.reduce((sum, c) => {
+      if (c.state === "paid") return sum + (c.amount ?? 0);
+      if (c.state === "partially_paid") return sum + (c.paidAmount ?? 0);
+      return sum;
+    }, 0);
   }, [filteredClaims]);
 
-  const totalClaims = filteredClaims.length;
+  /* ================= PAYROLL COST ================= */
 
-  const unpaid = useMemo(() => {
-    return filteredClaims.filter((c) => c.state !== "paid").length;
-  }, [filteredClaims]);
+  const payroll = useMemo(() => {
+    const empMap = Object.fromEntries(
+      employees.map((e) => [e.id, e])
+    );
 
-  /* ================= REVENUE TREND ================= */
+    return filteredVisits.reduce((sum, v) => {
+      const emp = empMap[v.employeeId];
+      if (!emp) return sum;
+
+      const hours =
+        (new Date(v.end).getTime() - new Date(v.start).getTime()) /
+        (1000 * 60 * 60);
+
+      return sum + hours * (emp.rate ?? 0);
+    }, 0);
+  }, [filteredVisits, employees]);
+
+  /* ================= PROFIT ================= */
+
+  const profit = revenue - payroll;
+
+  /* ================= REVENUE BY DAY ================= */
 
   const revenueByDay = useMemo(() => {
-    const { end } = getMonthBounds(range);
-    const daysInMonth = end.getDate();
-
-    const daily: Record<number, number> = {};
+    const map: Record<number, number> = {};
 
     filteredClaims.forEach((c) => {
       const day = new Date(c.date).getDate();
-      daily[day] = (daily[day] || 0) + getRevenue(c);
+
+      const value =
+        c.state === "paid"
+          ? c.amount
+          : c.state === "partially_paid"
+          ? c.paidAmount ?? 0
+          : 0;
+
+      map[day] = (map[day] || 0) + value;
     });
 
-    let running = 0;
-
-    return Array.from({ length: daysInMonth }, (_, i) => {
+    return Array.from({ length: 31 }, (_, i) => {
       const day = i + 1;
-      running += daily[day] || 0;
-
       return {
         name: `Day ${day}`,
-        value: running,
+        value: map[day] || 0,
       };
     });
-  }, [filteredClaims, range]);
+  }, [filteredClaims]);
 
-  /* ================= PIE DATA ================= */
+  /* ================= DEBUG LOGS ================= */
 
-  const invoiceData = [
-    {
-      name: "Paid",
-      value: filteredClaims.filter((c) => c.state === "paid").length,
-    },
-    {
-      name: "Partial",
-      value: filteredClaims.filter((c) => c.state === "partially_paid").length,
-    },
-    {
-      name: "Pending",
-      value: filteredClaims.filter((c) => c.state === "approved").length,
-    },
-  ];
-
-  const COLORS = ["#22c55e", "#f59e0b", "#3b82f6"];
+  useEffect(() => {
+    console.log("Filtered Claims:", filteredClaims);
+    console.log("Completed Visits:", filteredVisits);
+    console.log("Payroll Cost:", payroll);
+    console.log("Revenue:", revenue);
+    console.log("Profit:", profit);
+  }, [filteredClaims, filteredVisits, payroll, revenue, profit]);
 
   /* ================= UI ================= */
 
@@ -129,88 +189,151 @@ export default function FinanceDashboard() {
     <div style={{ padding: "20px" }}>
       {/* HEADER */}
       <div style={{ marginBottom: "16px" }}>
-        <h1 style={{ fontSize: "28px", fontWeight: 700 }}>Finance Dashboard</h1>
-        <p style={{ opacity: 0.6 }}>Claims revenue analytics</p>
+        <h1 style={{ fontSize: "28px", fontWeight: 700 }}>
+          Finance Dashboard
+        </h1>
+
+        <p style={{ opacity: 0.6 }}>
+          Revenue, Payroll & Profit Overview
+        </p>
       </div>
 
       {/* FILTER PILLS */}
-      <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
+      <div style={{ display: "flex", gap: 10, marginBottom: 20 }}>
         <button
-          className="btn"
+          className={range === "this" ? "btn-primary" : "btn"}
           onClick={() => setRange("this")}
-          style={{
-            background: range === "this" ? "var(--primary)" : "var(--card)",
-            color: range === "this" ? "white" : "inherit",
-          }}
         >
           This Month
         </button>
 
         <button
-          className="btn"
+          className={range === "last" ? "btn-primary" : "btn"}
           onClick={() => setRange("last")}
-          style={{
-            background: range === "last" ? "var(--primary)" : "var(--card)",
-            color: range === "last" ? "white" : "inherit",
-          }}
         >
           Last Month
         </button>
       </div>
 
-      {/* KPI STRIP */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: "16px",
-          marginBottom: "20px",
-        }}
-      >
-        <KPI title="Revenue (MTD)" value={`$${totalRevenue.toFixed(2)}`} />
-        <KPI title="Claims" value={`${totalClaims}`} />
-        <KPI title="Unpaid" value={`${unpaid}`} />
-      </div>
+      {/* KPI ROW */}
+<div
+  style={{
+    display: "grid",
+    gridTemplateColumns: "repeat(3, 1fr)",
+    gap: 16,
+    marginBottom: 20,
+  }}
+>
+  <KPI
+    label="Revenue"
+    value={`$${formatMoney(revenue)}`}
+    color="#3b82f6"
+  />
 
-      {/* GRID */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "16px" }}>
-        <Panel title="Revenue Trend">
-          <RevenueChart data={revenueByDay} />
-        </Panel>
+  <KPI
+    label="Payroll Cost"
+    value={`$${formatMoney(payroll)}`}
+    color="#ef4444"
+  />
 
-        <Panel title="Claim Breakdown">
-          <div style={{ width: "100%", height: 260 }}>
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie data={invoiceData} dataKey="value" outerRadius={80}>
-                  {invoiceData.map((_, i) => (
-                    <Cell key={i} fill={COLORS[i]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </Panel>
-      </div>
+  <KPI
+    label="Profit"
+    value={`$${formatMoney(profit)}`}
+    color={profit >= 0 ? "#22c55e" : "#ef4444"}
+  />
+</div>
+
+      {/* CHART */}
+      <Panel title="Revenue Trend (Daily)">
+        <div style={{ width: "100%", height: 260 }}>
+          <ResponsiveContainer>
+            <LineChart data={revenueByDay}>
+              <XAxis dataKey="name" />
+              <YAxis />
+              <Tooltip />
+              <Line
+                type="monotone"
+                dataKey="value"
+                stroke="#3b82f6"
+                strokeWidth={2}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </Panel>
+
+      {/* BREAKDOWN */}
+      <Panel title="Financial Breakdown">
+  <div
+    style={{
+      display: "grid",
+      gridTemplateColumns: "repeat(2, 1fr)",
+      gap: 12,
+    }}
+  >
+    <Metric
+      label="Total Claims"
+      value={filteredClaims.length}
+    />
+
+    <Metric
+      label="Completed Visits"
+      value={filteredVisits.length}
+    />
+
+    <Metric
+      label="Revenue"
+      value={`$${formatMoney(revenue)}`}
+      color="#3b82f6"
+    />
+
+    <Metric
+      label="Payroll Cost"
+      value={`$${formatMoney(payroll)}`}
+      color="#ef4444"
+    />
+
+    <Metric
+      label="Profit"
+      value={`$${formatMoney(profit)}`}
+      color={profit >= 0 ? "#22c55e" : "#ef4444"}
+    />
+
+    <Metric
+      label="Profit Margin"
+      value={`${((profit / revenue) * 100 || 0).toFixed(1)}%`}
+      color={profit >= 0 ? "#22c55e" : "#ef4444"}
+    />
+  </div>
+</Panel>
     </div>
   );
 }
 
-/* ================= COMPONENTS ================= */
+/* ================= UI HELPERS ================= */
 
-function KPI({ title, value }: any) {
+function KPI({ label, value, color }: any) {
   return (
     <div
       style={{
         background: "var(--card)",
         border: "1px solid var(--border)",
-        borderRadius: "16px",
-        padding: "14px",
+        borderRadius: 12,
+        padding: 14,
       }}
     >
-      <p style={{ fontSize: "12px", opacity: 0.6 }}>{title}</p>
-      <h2 style={{ margin: "6px 0" }}>{value}</h2>
+      <div style={{ fontSize: 12, opacity: 0.6 }}>{label}</div>
+
+      <div
+        style={{
+          fontSize: 22,
+          fontWeight: 700,
+          color,
+          marginTop: 6,
+        }}
+      >
+        {value}
+      </div>
     </div>
   );
 }
@@ -221,32 +344,13 @@ function Panel({ title, children }: any) {
       style={{
         background: "var(--card)",
         border: "1px solid var(--border)",
-        borderRadius: "16px",
-        padding: "16px",
+        borderRadius: 16,
+        padding: 16,
+        marginBottom: 16,
       }}
     >
-      <h3 style={{ marginBottom: "12px" }}>{title}</h3>
+      <h3 style={{ marginBottom: 10 }}>{title}</h3>
       {children}
-    </div>
-  );
-}
-
-function RevenueChart({ data }: any) {
-  return (
-    <div style={{ width: "100%", height: 260 }}>
-      <ResponsiveContainer>
-        <LineChart data={data}>
-          <XAxis dataKey="name" />
-          <YAxis />
-          <Tooltip />
-          <Line
-            type="monotone"
-            dataKey="value"
-            stroke="#3b82f6"
-            strokeWidth={2}
-          />
-        </LineChart>
-      </ResponsiveContainer>
     </div>
   );
 }
