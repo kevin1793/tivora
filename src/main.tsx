@@ -27,6 +27,8 @@ import "./index.css";
 import EmployeesPage from "./modules/employees/pages/EmployeesPage";
 import VisitsPage from "./modules/visits/pages/VisitsPage";
 import PatientsPage from "./modules/patients/pages/PatientsPage";
+import ClaimsPage from "./modules/claims/pages/ClaimsPage";
+import FinanceDashboard from "./modules/dashboard/pages/FinanceDashboard";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -47,6 +49,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               }
             >
               <Route path="/" element={<DashboardHome />} />
+              <Route path="/finance-dashboard" element={<FinanceDashboard />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/roles" element={<RolesPage />} />
@@ -58,7 +61,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               <Route path="/employees" element={<EmployeesPage />} />
               <Route path="/visits"  element={<VisitsPage />} />
               <Route path="/patients" element={<PatientsPage />} />
-
+              <Route path="/claims" element={<ClaimsPage />} />
               {/* 404 inside protected app */}
               <Route path="*" element={<h1>404 - Not Found</h1>} />
             </Route>

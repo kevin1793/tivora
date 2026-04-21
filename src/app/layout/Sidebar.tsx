@@ -47,6 +47,11 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
             <LayoutDashboard size={18} />
             {!collapsed && <span>Dashboard</span>}
           </NavLink>
+
+          <NavLink to="/finance-dashboard" className="sidebar__link">
+            <LayoutDashboard size={18} />
+            {!collapsed && <span>Finance Dashboard</span>}
+          </NavLink>
         </div>
 
         {/* ================= CORE OPERATIONS ================= */}

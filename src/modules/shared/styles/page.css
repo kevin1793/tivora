@@ -1,0 +1,179 @@
+/* ================= PAGE WRAPPER ================= */
+
+.page {
+  padding: 10px;
+}
+
+/* ================= HEADER ================= */
+
+.page-header {
+  margin-bottom: 20px;
+}
+
+.page-toolbar {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  gap: 10px;
+}
+
+/* ================= INPUT ================= */
+
+.input {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  width: 250px;
+}
+
+/* modal override */
+.modal .input {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+/* ================= BUTTONS ================= */
+
+.btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.btn-primary {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: none;
+  background: var(--primary);
+  color: white;
+  cursor: pointer;
+}
+
+.btn-danger {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+/* modal button refinement */
+.modal .btn,
+.modal .btn-primary {
+  min-width: 90px;
+}
+
+/* ================= TABLE ================= */
+
+.table-wrapper {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table thead {
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.table th {
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.table td {
+  padding: 12px;
+}
+
+.table-row {
+  border-top: 1px solid var(--border);
+}
+
+.table-row:hover {
+  background: rgba(148, 163, 184, 0.05);
+}
+
+/* ================= STATUS PILL ================= */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+}
+
+/* ================= MODAL ================= */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal {
+  width: 420px;
+  background: var(--card);
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.modal h2 {
+  margin-bottom: 12px;
+}
+
+/* modal select */
+.modal select {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+/* modal spacing helper */
+.modal .field {
+  margin-bottom: 10px;
+}
+
+/* ================= MODAL ACTIONS ================= */
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+
+.error-box {
+  margin-bottom: 15px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(239,68,68,0.3);
+  background: rgba(239,68,68,0.1);
+  color: #ef4444;
+  font-size: 13px;
+}
