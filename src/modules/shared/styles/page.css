@@ -10,12 +10,7 @@
   margin-bottom: 20px;
 }
 
-.page-toolbar {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 15px;
-  gap: 10px;
-}
+
 
 /* ================= INPUT ================= */
 
@@ -176,4 +171,167 @@
   background: rgba(239,68,68,0.1);
   color: #ef4444;
   font-size: 13px;
+}
+
+.modal label {
+  font-size: 12px;
+  margin-bottom: 4px;
+  display: block;
+  opacity: 0.8;
+}
+
+
+
+/* ================= TOOLBAR LAYOUT ================= */
+
+/* .page-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.page-toolbar {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  gap: 10px;
+} */
+
+.page-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+/* LEFT GROUP (search + filters) */
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* RIGHT ACTION AREA */
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ================= SEGMENTED FILTERS ================= */
+
+.segmented {
+  display: flex;
+  gap: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px;
+}
+
+.segmented-btn {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: none;
+  font-size: 12px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text);
+  transition: 0.15s ease;
+}
+
+.segmented-btn.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+
+ /* ================= ACTION BUTTONS ================= */
+
+.action-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* base action button override (extends .btn) */
+.btn-action {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.15s ease;
+  background: var(--card);
+  color: var(--text);
+}
+
+/* EDIT (blue) */
+.btn-edit {
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #3b82f6;
+}
+
+.btn-edit:hover {
+  background: rgba(59, 130, 246, 0.2);
+}
+
+/* STATUS (amber) */
+.btn-status {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #f59e0b;
+}
+
+.btn-status:hover {
+  background: rgba(245, 158, 11, 0.2);
+}
+
+/* DELETE (red) */
+.btn-delete {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+
+.btn-delete:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+
+.toolbar-row-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toolbar-row-bottom {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+
+.toggle-btn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: white;
+  cursor: pointer;
+}
+
+.toggle-btn.active {
+  background: #111;
+  color: white;
+}
+
+.add-record-btn {
+  margin-left: auto;
 }

@@ -151,31 +151,29 @@ export default function EmployeesPage() {
           overflow: "hidden",
         }}
       >
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ background: "rgba(148,163,184,0.1)" }}>
-              <th style={{ padding: "12px" }}>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Rate</th>
-              <th>Type</th>
-            </tr>
-          </thead>
+<table className="table">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Email</th>
+      <th>Role</th>
+      <th>Rate</th>
+      <th>Type</th>
+    </tr>
+  </thead>
 
-          <tbody>
-            {filteredEmployees.map((emp) => (
-              <tr key={emp.id}>
-                <td style={{ padding: "12px" }}>{emp.name || "—"}</td>
-                <td>{emp.email || "—"}</td>
-                <td>{emp.role}</td>
-                <td>
-                  ${emp.rate}
-                </td>
-                <td>{emp.rateType}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+  <tbody>
+    {filteredEmployees.map((emp) => (
+      <tr key={emp.id} className="table-row">
+        <td>{emp.name || "—"}</td>
+        <td>{emp.email || "—"}</td>
+        <td>{emp.role}</td>
+        <td >${emp.rate || "—"}</td>
+        <td>{emp.rateType}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
       </div>
 
       {/* ================= MODAL ================= */}

@@ -28,19 +28,30 @@ const CLAIM_STATUS_LABELS: Record<string, string> = {
   denied: "Denied",
 };
 
+const dateOptions = [
+  { label: "This Month", value: "this_month" },
+  { label: "Last Month", value: "last_month" },
+  { label: "This Year", value: "this_year" },
+  { label: "All Time", value: "all" },
+] as const;
+
 /* ================= PAGE ================= */
 
 export default function ClaimsPage() {
-
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(null);
   const { can } = usePermissions();
 
-const [statusError, setStatusError] = useState<string | null>(null);
-const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
-const [errorDetails, setErrorDetails] = useState<{
-  partial: number;
-  total: number;
-} | null>(null);
+  const [dateFilter, setDateFilter] =
+    useState<"this_month" | "last_month" | "this_year" | "all">("this_month");
+
+  const [errorDetails, setErrorDetails] = useState<{
+    partial: number;
+    total: number;
+  } | null>(null);
 
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -58,8 +69,8 @@ const [errorDetails, setErrorDetails] = useState<{
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
 
-const [nextStatus, setNextStatus] =
-  useState<Claim["state"]>("new" as Claim["state"]);
+  const [nextStatus, setNextStatus] =
+    useState<Claim["state"]>("new" as Claim["state"]);
   const q = search.toLowerCase();
 
   /* ================= LOAD ================= */
@@ -70,10 +81,40 @@ const [nextStatus, setNextStatus] =
 
   async function loadClaims() {
     const data = await getClaims();
+    // Sort claims by most recent date
+    data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     setClaims(data);
   }
 
   /* ================= CREATE ================= */
+
+  function handleSort(column: string) {
+  if (sortColumn === column) {
+    // Toggle sort direction
+    setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+  } else {
+    // Set new column and default to ascending order
+    setSortColumn(column);
+    setSortDirection("asc");
+  }
+}
+
+  function sortClaims(claims: Claim[]) {
+  if (!sortColumn || sortDirection === null) return claims;
+
+  return claims.sort((a, b) => {
+    const valueA = a[sortColumn as keyof Claim];
+    const valueB = b[sortColumn as keyof Claim];
+
+    if (valueA === valueB) return 0;
+
+    const comparison = typeof valueA === "string" ? 
+      valueA.localeCompare(valueB as string) : 
+      valueA - (valueB as number);
+
+    return sortDirection === "asc" ? comparison : -comparison;
+  });
+}
 
   async function handleCreate() {
     const amountNum = Number(form.amount);
@@ -91,87 +132,134 @@ const [nextStatus, setNextStatus] =
 
   /* ================= STATUS ================= */
 
-function openStatus(claim: Claim) {
-  setSelectedClaim(claim);
-  setNextStatus(claim.state);
-  setNewPartialPayment("");
-  setStatusError(null); // 👈 add this
-  setShowStatusModal(true);
-}
-
-async function handleStatusSave() {
-  if (!selectedClaim) return;
-
-  try {
-    const payment = Number(newPartialPayment);
-    const isPartial = nextStatus === "partially_paid";
-
-    if (isPartial && (!payment || payment <= 0)) {
-      setStatusError("Enter partial payment amount");
-      return;
-    }
-
-    await updateClaimStatus(
-      selectedClaim.id,
-      nextStatus,
-      isPartial ? payment : undefined
-    );
-
-    await loadClaims();
-
-    setShowStatusModal(false);
-    setSelectedClaim(null);
+  function openStatus(claim: Claim) {
+    setSelectedClaim(claim);
+    setNextStatus(claim.state);
     setNewPartialPayment("");
-    setStatusError(null);
-  } catch (err: any) {
-    setStatusError(err.message || "Failed to update claim");
+    setStatusError(null); // 👈 add this
+    setShowStatusModal(true);
   }
-}
+
+  async function handleStatusSave() {
+    if (!selectedClaim) return;
+
+    try {
+      const payment = Number(newPartialPayment);
+      const isPartial = nextStatus === "partially_paid";
+
+      if (isPartial && (!payment || payment <= 0)) {
+        setStatusError("Enter partial payment amount");
+        return;
+      }
+
+      await updateClaimStatus(
+        selectedClaim.id,
+        nextStatus,
+        isPartial ? payment : undefined
+      );
+
+      await loadClaims();
+
+      setShowStatusModal(false);
+      setSelectedClaim(null);
+      setNewPartialPayment("");
+      setStatusError(null);
+    } catch (err: any) {
+      setStatusError(err.message || "Failed to update claim");
+    }
+  }
 
   /* ================= PAYMENT ================= */
 
-function openPayment(claim: Claim) {
-  setSelectedClaim(claim);
-  setNewPartialPayment("");
-  setPaymentError(null); // 👈 add this
-  setShowPaymentModal(true);
-}
-
-async function handlePaymentSave() {
-  if (!selectedClaim) return;
-
-  try {
-    const payment = Number(newPartialPayment);
-
-    if (!payment || payment <= 0) {
-      setPaymentError("Enter valid payment amount");
-      return;
-    }
-
-    await updateClaimStatus(
-      selectedClaim.id,
-      "partially_paid",
-      payment
-    );
-
-    await loadClaims();
-
-    setShowPaymentModal(false);
-    setSelectedClaim(null);
+  function openPayment(claim: Claim) {
+    setSelectedClaim(claim);
     setNewPartialPayment("");
-    setPaymentError(null);
-  } catch (err: any) {
-    setPaymentError(err.message || "Payment failed");
+    setPaymentError(null); // 👈 add this
+    setShowPaymentModal(true);
   }
-}
+
+  async function handlePaymentSave() {
+    if (!selectedClaim) return;
+
+    try {
+      const payment = Number(newPartialPayment);
+
+      if (!payment || payment <= 0) {
+        setPaymentError("Enter valid payment amount");
+        return;
+      }
+
+      await updateClaimStatus(
+        selectedClaim.id,
+        "partially_paid",
+        payment
+      );
+
+      await loadClaims();
+
+      setShowPaymentModal(false);
+      setSelectedClaim(null);
+      setNewPartialPayment("");
+      setPaymentError(null);
+    } catch (err: any) {
+      setPaymentError(err.message || "Payment failed");
+    }
+  }
 
   /* ================= FILTER ================= */
 
-  const filtered = claims.filter(
-    (c) =>
+  const filtered = claims.filter((c) => {
+    const q = search.toLowerCase();
+
+    const matchesSearch =
       String(c.amount).includes(q) ||
-      CLAIM_STATUS_LABELS[c.state]?.toLowerCase().includes(q)
-  );
+      CLAIM_STATUS_LABELS[c.state]?.toLowerCase().includes(q);
+
+    const now = new Date();
+    const claimDate = new Date(c.date);
+
+    const current = {
+      month: now.getMonth(),
+      year: now.getFullYear(),
+    };
+
+    const lastMonthDate = new Date(now);
+    lastMonthDate.setMonth(now.getMonth() - 1);
+
+    const lastMonth = {
+      month: lastMonthDate.getMonth(),
+      year: lastMonthDate.getFullYear(),
+    };
+
+    const claim = {
+      month: claimDate.getMonth(),
+      year: claimDate.getFullYear(),
+    };
+
+    let matchesDate = true;
+
+    if (dateFilter === "this_month") {
+      matchesDate =
+        claim.month === current.month &&
+        claim.year === current.year;
+    }
+
+    if (dateFilter === "last_month") {
+      matchesDate =
+        claim.month === lastMonth.month &&
+        claim.year === lastMonth.year;
+    }
+
+    if (dateFilter === "this_year") {
+      matchesDate = claim.year === current.year;
+    }
+
+    if (dateFilter === "all") {
+      matchesDate = true;
+    }
+
+    return matchesSearch && matchesDate;
+  });
 
   /* ================= STATUS STYLE ================= */
 
@@ -213,17 +301,39 @@ async function handlePaymentSave() {
       <h1 className="page-header">Claims</h1>
 
       {/* TOOLBAR */}
-      <div className="page-toolbar">
-        <input
-          className="input"
-          placeholder="Search claims..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      <div className="page-toolbar" style={{ flexDirection: "column" }}>
+  
+        {/* TOP ROW */}
+        <div className="toolbar-row-top">
+          <input
+            className="input"
+            placeholder="Search claims..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ width: "260px" }}
+          />
 
-        <button className="btn-primary" onClick={() => setOpen(true)}>
-          + Create Claim
-        </button>
+          <button className="btn-primary add-record-btn" onClick={() => setOpen(true)}>
+            + Create Claim
+          </button>
+        </div>
+
+        {/* BOTTOM ROW */}
+        <div className="toolbar-row-bottom">
+          <div className="segmented">
+            {dateOptions.map((d) => (
+              <button
+                key={d.value}
+                className={`segmented-btn ${
+                  dateFilter === d.value ? "active" : ""
+                }`}
+                onClick={() => setDateFilter(d.value)}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* TABLE */}
@@ -231,192 +341,206 @@ async function handlePaymentSave() {
         <table className="table">
           <thead className="thead">
             <tr>
-              <th className="th">Date</th>
-              <th className="th">Amount</th>
-              <th className="th">Paid</th>
-              <th className="th">Status</th>
+              <th className="th" onClick={() => handleSort("date")}>
+                Date {sortColumn === "date" && (sortDirection === "asc" ? "↑" : "↓")}
+              </th>
+              <th className="th" onClick={() => handleSort("amount")}>
+                Amount {sortColumn === "amount" && (sortDirection === "asc" ? "↑" : "↓")}
+              </th>
+              <th className="th" onClick={() => handleSort("paidAmount")}>
+                Paid {sortColumn === "paidAmount" && (sortDirection === "asc" ? "↑" : "↓")}
+              </th>
+              <th className="th" onClick={() => handleSort("state")}>
+                Status {sortColumn === "state" && (sortDirection === "asc" ? "↑" : "↓")}
+              </th>
               <th className="th">Actions</th>
             </tr>
           </thead>
 
           <tbody>
-            {filtered.map((c) => (
-              <tr key={c.id} className="row">
-                <td className="td">{formatDate(c.date)}</td>
-                <td className="td">${c.amount}</td>
-                <td className="td">
-                  {c.state === "paid"
-                    ? `$${c.amount}`
-                    : `$${c.paidAmount ?? 0} / $${c.amount}`}
-                </td>
+  {sortClaims(filtered).map((c) => (
+    <tr key={c.id} className="row">
+      <td className="td">{formatDate(c.date)}</td>
+      <td className="td">${c.amount}</td>
+      <td className="td">
+        {c.state === "paid"
+          ? `$${c.amount}`
+          : `$${c.paidAmount ?? 0} / $${c.amount}`}
+      </td>
 
-                <td className="td">
-                  <span
-                    className="pill"
-                    style={{
-                      background: getStatusBg(c.state),
-                      color: getStatusText(c.state),
-                    }}
-                  >
-                    {CLAIM_STATUS_LABELS[c.state] ?? c.state}
-                  </span>
-                </td>
+      <td className="td">
+        <span
+          className="pill"
+          style={{
+            background: getStatusBg(c.state),
+            color: getStatusText(c.state),
+          }}
+        >
+          {CLAIM_STATUS_LABELS[c.state] ?? c.state}
+        </span>
+      </td>
 
-                <td className="td-actions">
-                  <button className="btn" onClick={() => openStatus(c)}>
-                    Status
-                  </button>
+      <td className="td-actions">
+        <button className="btn" onClick={() => openStatus(c)}>
+          Status
+        </button>
 
-                  {c.state === "approved" && (
-                    <button className="btn" onClick={() => openPayment(c)}>
-                      Pay
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
+        {c.state === "approved" && (
+          <button className="btn" onClick={() => openPayment(c)}>
+            Pay
+          </button>
+        )}
+      </td>
+    </tr>
+  ))}
+</tbody>
         </table>
       </div>
 
       {/* STATUS MODAL */}
-{/* STATUS MODAL */}
-{showStatusModal && selectedClaim && (
-  <div className="overlay">
-    <div className="modal">
-      <h2 style={{ marginBottom: "10px" }}>Update Status</h2>
+      {showStatusModal && selectedClaim && (
+        <div className="overlay">
+          <div className="modal">
+            <h2 style={{ marginBottom: "10px" }}>Update Status</h2>
 
-      {/* STATUS ERROR */}
-      {statusError && (
-        <div className="error-box">
-          {statusError}
+            {/* STATUS ERROR */}
+            {statusError && (
+              <div className="error-box">{statusError}</div>
+            )}
+
+            <select
+              className="input"
+              value={nextStatus}
+              onChange={(e) =>
+                setNextStatus(e.target.value as Claim["state"])
+              }
+            >
+              {CLAIM_STATES.map((s) => (
+                <option key={s} value={s}>
+                  {CLAIM_STATUS_LABELS[s] ?? s}
+                </option>
+              ))}
+            </select>
+
+            {/* ✅ FIX: show input when selected OR switching to partial */}
+            {nextStatus === "partially_paid" && (
+              <input
+                className="input"
+                type="number"
+                placeholder="Partial payment"
+                value={newPartialPayment}
+                onChange={(e) => setNewPartialPayment(e.target.value)}
+              />
+            )}
+
+            <div className="modal-actions">
+              <button
+                className="btn"
+                onClick={() => {
+                  setStatusError(null);
+                  setShowStatusModal(false);
+                }}
+              >
+                Cancel
+              </button>
+
+              <button className="btn" onClick={handleStatusSave}>
+                Save
+              </button>
+            </div>
+          </div>
         </div>
       )}
-
-      <select
-        className="input"
-        value={nextStatus}
-        onChange={(e) =>
-          setNextStatus(e.target.value as Claim["state"])
-        }
-      >
-        {CLAIM_STATES.map((s) => (
-          <option key={s} value={s}>
-            {CLAIM_STATUS_LABELS[s] ?? s}
-          </option>
-        ))}
-      </select>
-
-      {/* ✅ FIX: show input when selected OR switching to partial */}
-      {nextStatus === "partially_paid" && (
-        <input
-          className="input"
-          type="number"
-          placeholder="Partial payment"
-          value={newPartialPayment}
-          onChange={(e) => setNewPartialPayment(e.target.value)}
-        />
-      )}
-
-      <div className="modal-actions">
-        <button
-          className="btn"
-          onClick={() => {
-            setStatusError(null);
-            setShowStatusModal(false);
-          }}
-        >
-          Cancel
-        </button>
-
-        <button className="btn" onClick={handleStatusSave}>
-          Save
-        </button>
-      </div>
-    </div>
-  </div>
-)}
 
       {/* PAYMENT MODAL */}
-{showPaymentModal && selectedClaim && (
-  <div className="overlay">
-    <div className="modal">
+      {showPaymentModal && selectedClaim && (
+        <div className="overlay">
+          <div className="modal">
+            <h2 style={{ marginBottom: "10px" }}>Partial Payment</h2>
 
-      <h2 style={{ marginBottom: "10px" }}>Partial Payment</h2>
+            {/* 👇 SHOW PAYMENT ERROR HERE */}
+            {paymentError && (
+              <div className="error-box">{paymentError}</div>
+            )}
 
-      {/* 👇 SHOW PAYMENT ERROR HERE */}
-      {paymentError && (
-        <div className="error-box">
-          {paymentError}
+            <input
+              className="input"
+              type="number"
+              value={newPartialPayment}
+              onChange={(e) => setNewPartialPayment(e.target.value)}
+            />
+
+            <div className="modal-actions">
+              <button className="btn" onClick={handlePaymentSave}>
+                Submit
+              </button>
+
+              <button
+                className="btn"
+                onClick={() => {
+                  setShowPaymentModal(false);
+                  setPaymentError(null); // reset
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
-      <input
-        className="input"
-        type="number"
-        value={newPartialPayment}
-        onChange={(e) =>
-          setNewPartialPayment(e.target.value)
-        }
-      />
-
-      <div className="modal-actions">
-        <button className="btn" onClick={handlePaymentSave}>
-          Submit
-        </button>
-
-        <button
-          className="btn"
-          onClick={() => {
-            setShowPaymentModal(false);
-            setPaymentError(null); // reset
-          }}
-        >
-          Cancel
-        </button>
-      </div>
-    </div>
-  </div>
-)}
-
-
       {/* CREATE MODAL */}
-{open && (
-  <div className="overlay">
-    <div className="modal">
-      <h2 style={{ marginBottom: "10px" }}>Create Claim</h2>
+      {open && (
+        <div className="overlay">
+          <div className="modal">
+            <h2 style={{ marginBottom: "10px" }}>Create Claim</h2>
 
-      <input
-        className="input"
-        type="date"
-        value={form.date}
-        onChange={(e) =>
-          setForm({ ...form, date: e.target.value })
-        }
-      />
+            <input
+              className="input"
+              type="date"
+              value={form.date}
+              onChange={(e) =>
+                setForm({ ...form, date: e.target.value })
+              }
+            />
 
-      <input
-        className="input"
-        type="number"
-        placeholder="Amount"
-        value={form.amount}
-        onChange={(e) =>
-          setForm({ ...form, amount: e.target.value })
-        }
-      />
+            <input
+              className="input"
+              type="number"
+              placeholder="Amount"
+              value={form.amount}
+              onChange={(e) =>
+                setForm({ ...form, amount: e.target.value })
+              }
+            />
 
-      <div className="modal-actions">
-        <button className="btn" onClick={handleCreate}>
-          Create
-        </button>
+            {/* Add a status dropdown to the Create Claim modal */}
+            <select
+              className="input"
+              value={nextStatus}  // Default the status to "new"
+              onChange={(e) => setNextStatus(e.target.value as Claim["state"])}
+            >
+              <option>Choose Status</option>
+              
+              {CLAIM_STATES.map((s) => (
+                <option key={s} value={s}>
+                  {CLAIM_STATUS_LABELS[s] ?? s}
+                </option>
+              ))}
+            </select>
 
-        <button className="btn" onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-      </div>
-    </div>
-  </div>
-)}
+            <div className="modal-actions">
+              <button className="btn" onClick={handleCreate}>
+                Create
+              </button>
+
+              <button className="btn" onClick={() => setOpen(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -45,7 +45,7 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
 
           <NavLink to="/" className="sidebar__link">
             <LayoutDashboard size={18} />
-            {!collapsed && <span>Dashboard</span>}
+            {!collapsed && <span>Demo Dashboard</span>}
           </NavLink>
 
           <NavLink to="/finance-dashboard" className="sidebar__link">

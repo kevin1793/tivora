@@ -5,10 +5,14 @@ import {
   getVisits,
   type Visit,
   updateVisitStatus,
+  deleteVisit,
+  updateVisit,
   createVisit,
 } from "../../../modules/visits/services/visitService";
 
 import { getEmployees } from "../../../modules/employees/services/employeeService";
+import "../../shared/styles/page.css";
+
 
 export default function VisitsPage() {
   const { can } = usePermissions();
@@ -18,20 +22,127 @@ export default function VisitsPage() {
 
   const [visits, setVisits] = useState<Visit[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
+  const [editing, setEditing] = useState<Visit | null>(null);
+
+  const [dateFilter, setDateFilter] =
+  useState<"this_month" | "last_month" | "this_year" | "all">("this_month");
 
   const [form, setForm] = useState({
     employeeId: "",
     start: "",
     end: "",
+
+    billingType: "hourly" as "hourly" | "flat",
+    flatRate: "",
   });
 
   const q = search.toLowerCase();
+
+  const dateOptions = [
+  { label: "Last 7 Days", value: "7d" },
+  { label: "Last 30 Days", value: "30d" },
+  { label: "This Year", value: "year" },
+  { label: "All Time", value: "all" },
+] as const;
 
   /* ================= LOAD ================= */
 
   useEffect(() => {
     loadAll();
   }, []);
+
+  // FUNCITONS START
+
+  function getMonthInfo(date: Date) {
+  return {
+    month: date.getMonth(),
+    year: date.getFullYear(),
+  };
+}
+
+  async function handleSaveVisit() {
+    const employee = employees.find(
+      (e) => e.id === form.employeeId
+    );
+
+    if (!employee) return;
+
+    const payload = {
+      employeeId: form.employeeId,
+      start: form.start,
+      end: form.end,
+
+      billingType: form.billingType,
+      nurseHourlyRateAtTime:
+        employee.rate ?? 0,
+
+      flatRate:
+        form.billingType === "flat"
+          ? Number(form.flatRate ?? 0)
+          : null,
+    };
+
+    try {
+      if (editing) {
+        await updateVisit(editing.id, payload);
+
+        setVisits((prev) =>
+          prev.map((v) =>
+            v.id === editing.id ? { ...v, ...payload } : v
+          )
+        );
+      } else {
+        const newVisit = await createVisit(payload);
+        setVisits((prev) => [newVisit as Visit, ...prev]);
+      }
+
+      setOpen(false);
+      setEditing(null);
+      resetForm();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function calculateEndFromStart(start: string, minutes = 60) {
+    const startDate = new Date(start);
+
+    const endDate = new Date(startDate.getTime() + minutes * 60000);
+
+    return endDate.toISOString().slice(0, 16);
+  }
+
+  async function handleDeleteVisit(id: string) {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this visit? This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await deleteVisit(id);
+    setVisits((prev) => prev.filter((v) => v.id !== id));
+  } catch (err) {
+    console.error("Failed to delete visit", err);
+  }
+}
+
+  function openEditVisit(v: Visit) {
+    setForm({
+      employeeId: v.employeeId,
+      start: v.start,
+      end: v.end,
+
+      billingType: v.billingType ?? "hourly",
+      flatRate: v.flatRate ? String(v.flatRate) : "",
+
+      // optional notes if you have it
+    });
+
+    setEditing(v); // IMPORTANT (track editing mode)
+
+    setOpen(true);
+  }
 
   async function loadAll() {
     await Promise.all([loadVisits(), loadEmployees()]);
@@ -41,6 +152,7 @@ export default function VisitsPage() {
     try {
       const data = await getVisits();
       setVisits(data);
+      console.log("Loaded visits:", data);
     } catch (err) {
       console.error("Failed to load visits", err);
     }
@@ -50,6 +162,7 @@ export default function VisitsPage() {
     try {
       const data = await getEmployees();
       setEmployees(data);
+      console.log("Loaded employees:", data);
     } catch (err) {
       console.error("Failed to load employees", err);
     }
@@ -67,18 +180,55 @@ export default function VisitsPage() {
       employeeId: "",
       start: "",
       end: "",
+      billingType: "hourly",
+      flatRate: "",
     });
+  }
+
+  function calculateVisitPay(v: Visit) {
+    const start = new Date(v.start);
+    const end = new Date(v.end);
+
+    const minutes = Math.max(
+      0,
+      (end.getTime() - start.getTime()) / 60000
+    );
+
+    const hours = minutes / 60;
+
+    if (v.billingType === "flat") {
+      return v.flatRate ?? 0;
+    }
+
+    return hours * (v.nurseHourlyRateAtTime ?? 0);
   }
 
   async function handleCreate() {
     if (!form.employeeId || !form.start || !form.end) return;
 
+    const employee = employees.find((e) => e.id === form.employeeId);
+
+    if (!employee) return;
+
+    const nurseRate = Number(employee.rate ?? 0);
+
+    const payload = {
+      employeeId: form.employeeId,
+      start: form.start,
+      end: form.end,
+
+      billingType: form.billingType,
+
+      nurseHourlyRateAtTime: nurseRate,
+
+      flatRate:
+        form.billingType === "flat"
+          ? Number(form.flatRate ?? 0)
+          : null,
+    };
+
     try {
-      const newVisit = await createVisit({
-        employeeId: form.employeeId,
-        start: form.start,
-        end: form.end,
-      });
+      const newVisit = await createVisit(payload);
 
       setVisits((prev) => [newVisit as Visit, ...prev]);
 
@@ -131,6 +281,26 @@ export default function VisitsPage() {
 
   /* ================= ACTIONS ================= */
 
+  function calculateDuration(start: string, end: string) {
+    if (!start || !end) return "0 min";
+
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+
+    const diffMs = endDate.getTime() - startDate.getTime();
+
+    const minutes = Math.max(0, Math.round(diffMs / 60000));
+
+    if (minutes < 60) return `${minutes} min`;
+
+    const hours = Math.floor(minutes / 60);
+    const remaining = minutes % 60;
+
+    return remaining
+      ? `${hours}h ${remaining}m`
+      : `${hours}h`;
+  }
+
   async function startVisit(id: string) {
     await updateVisitStatus(id, "in_progress");
     loadVisits();
@@ -148,285 +318,285 @@ export default function VisitsPage() {
 
   /* ================= FILTER ================= */
 
-  const filteredVisits = visits.filter((v) => {
-    return (
-      getEmployeeName(v.employeeId).toLowerCase().includes(q) ||
-      v.status.toLowerCase().includes(q)
-    );
-  });
+const filteredVisits = visits.filter((v) => {
+  const q = search.toLowerCase();
+
+  const matchesSearch =
+    getEmployeeName(v.employeeId).toLowerCase().includes(q);
+
+  const now = new Date();
+  const visitDate = new Date(v.start);
+
+  const current = getMonthInfo(now);
+  const exp = getMonthInfo(visitDate);
+
+  const lastMonthDate = new Date(now);
+  lastMonthDate.setMonth(now.getMonth() - 1);
+  const lastMonth = getMonthInfo(lastMonthDate);
+
+  let matchesDate = true;
+
+  if (dateFilter === "this_month") {
+    matchesDate =
+      exp.month === current.month && exp.year === current.year;
+  }
+
+  if (dateFilter === "last_month") {
+    matchesDate =
+      exp.month === lastMonth.month &&
+      exp.year === lastMonth.year;
+  }
+
+  if (dateFilter === "this_year") {
+    matchesDate = exp.year === current.year;
+  }
+
+  if (dateFilter === "all") {
+    matchesDate = true;
+  }
+
+  return matchesSearch && matchesDate;
+});
 
   /* ================= UI ================= */
 
   return (
-    <div style={{ padding: "10px" }}>
-      <h1 style={{ marginBottom: "20px" }}>Visits</h1>
+  <div className="page">
+    <h1 className="page-header">Visits</h1>
 
-      {/* SEARCH + ACTION */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          marginBottom: "15px",
-        }}
-      >
+    {/* TOOLBAR */}
+    <div className="page-toolbar" style={{ flexDirection: "column", alignItems: "stretch" }}>
+      <div className='toolbar-row-top'>
+
         <input
+          className="input"
           placeholder="Search visits..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{
-            padding: "10px",
-            borderRadius: "8px",
-            border: "1px solid var(--border)",
-            background: "var(--card)",
-            color: "var(--text)",
-            width: "250px",
-          }}
+          style={{ width: "250px" }}
         />
-
         <button
+          className="btn-primary add-record-btn"
           onClick={handleAddClick}
           disabled={!can("visits.write")}
-          style={{
-            padding: "10px 14px",
-            borderRadius: "8px",
-            border: "none",
-            background: can("visits.write")
-              ? "var(--primary)"
-              : "var(--border)",
-            color: "white",
-            cursor: can("visits.write") ? "pointer" : "not-allowed",
-            opacity: can("visits.write") ? 1 : 0.5,
-          }}
         >
           + Add Visit
         </button>
       </div>
+      <div className='toolbar-row-bottom'>
+        <div className="segmented">
+  <button
+    className={`segmented-btn ${
+      dateFilter === "this_month" ? "active" : ""
+    }`}
+    onClick={() => setDateFilter("this_month")}
+  >
+    This Month
+  </button>
 
-      {/* TABLE */}
-      <div
-        style={{
-          background: "var(--card)",
-          border: "1px solid var(--border)",
-          borderRadius: "12px",
-          overflow: "hidden",
-        }}
-      >
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ background: "rgba(148,163,184,0.1)" }}>
-              <th style={{ padding: "12px" }}>Employee</th>
-              <th>Start</th>
-              <th>End</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
+  <button
+    className={`segmented-btn ${
+      dateFilter === "last_month" ? "active" : ""
+    }`}
+    onClick={() => setDateFilter("last_month")}
+  >
+    Last Month
+  </button>
 
-          <tbody>
-            {filteredVisits.map((v) => {
-              const state = getVisitState(v);
+  <button
+    className={`segmented-btn ${
+      dateFilter === "this_year" ? "active" : ""
+    }`}
+    onClick={() => setDateFilter("this_year")}
+  >
+    This Year
+  </button>
 
-              return (
-                <tr
-                  key={v.id}
-                  style={{
-                    borderTop: "1px solid var(--border)",
-                  }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.background = "rgba(148,163,184,0.05)")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.background = "transparent")
-                  }
-                >
-                  <td style={{ padding: "12px" }}>
-                    {getEmployeeName(v.employeeId)}
-                  </td>
-
-                  <td>{formatTime(v.start)}</td>
-                  <td>{formatTime(v.end)}</td>
-
-                  {/* STATUS PILL */}
-                  <td>
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        padding: "4px 10px",
-                        borderRadius: "999px",
-                        fontSize: "12px",
-                        fontWeight: 500,
-                        background: getStatusBg(state),
-                        color: getStatusText(state),
-                        border: "1px solid var(--border)",
-                      }}
-                    >
-                      {state.replace("_", " ")}
-                    </span>
-                  </td>
-
-                  {/* ACTION BUTTONS */}
-                  <td style={{ display: "flex", gap: "6px", padding: "12px" }}>
-                    {state === "scheduled" && (
-                      <button
-                        style={actionPrimary}
-                        onClick={() => startVisit(v.id)}
-                      >
-                        Start
-                      </button>
-                    )}
-
-                    {state === "in_progress" && (
-                      <button
-                        style={actionPrimary}
-                        onClick={() => completeVisit(v.id)}
-                      >
-                        Complete
-                      </button>
-                    )}
-
-                    {state !== "completed" && state !== "cancelled" && (
-                      <button
-                        style={actionDanger}
-                        onClick={() => cancelVisit(v.id)}
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+  <button
+    className={`segmented-btn ${
+      dateFilter === "all" ? "active" : ""
+    }`}
+    onClick={() => setDateFilter("all")}
+  >
+    All Time
+  </button>
+</div>
       </div>
+    </div>
 
-      {/* MODAL */}
-      {open && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.4)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <div
-            style={{
-              width: "420px",
-              background: "var(--card)",
-              padding: "20px",
-              borderRadius: "12px",
-              border: "1px solid var(--border)",
-            }}
+    {/* TABLE */}
+    <div className="table-wrapper">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Duration</th>
+                <th>Pay Type</th>
+
+            <th>Pay</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {filteredVisits.map((v) => {
+
+            return (
+              <tr key={v.id} className="table-row">
+                <td>{getEmployeeName(v.employeeId)}</td>
+
+                <td>{formatTime(v.start)}</td>
+                <td>{formatTime(v.end)}</td>
+                <td>{calculateDuration(v.start, v.end)}</td>
+                <td>
+                  <span className="pill">
+                    {v.billingType === "flat" ? "Flat" : "Hourly"}
+                  </span>
+                </td>
+                <td>${calculateVisitPay(v).toFixed(2)}</td>
+                <td>
+                  <div className="action-group">
+                    <button
+                      className="btn-action btn-edit"
+                      onClick={() => openEditVisit(v)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      className="btn-action btn-delete"
+                      onClick={() => handleDeleteVisit(v.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+
+    {/* MODAL */}
+    {open && (
+      <div className="overlay">
+        <div className="modal">
+          <h2>Create Visit</h2>
+
+          <label>Employee</label>
+          <select
+            className="input"
+            value={form.employeeId}
+            onChange={(e) =>
+              setForm((p) => ({
+                ...p,
+                employeeId: e.target.value,
+              }))
+            }
           >
-            <h2>Create Visit</h2>
+            <option value="">Select Employee</option>
+            {employees.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </select>
 
-            <select
-              value={form.employeeId}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, employeeId: e.target.value }))
-              }
-              style={{
-                width: "100%",
-                padding: "10px",
-                marginTop: "10px",
-                borderRadius: "8px",
+          <label>Start Date & Time</label>
+          <input
+            className="input"
+            type="datetime-local"
+            value={form.start}
+            onChange={(e) => {
+              const startValue = e.target.value;
+
+              setForm((p) => ({
+                ...p,
+                start: startValue,
+                end: calculateEndFromStart(startValue, 60),
+              }));
+            }}
+          />
+
+          <label>End Date & Time</label>
+          <input
+            className="input"
+            type="datetime-local"
+            value={form.end}
+            onChange={(e) =>
+              setForm((p) => ({
+                ...p,
+                end: e.target.value,
+              }))
+            }
+          />
+
+          <label>Duration</label>
+          <input
+            className="input"
+            value={calculateDuration(form.start, form.end)}
+            readOnly
+          />
+
+          <label>Billing Type</label>
+          <select
+            className="input"
+            value={form.billingType}
+            onChange={(e) =>
+              setForm((p) => ({
+                ...p,
+                billingType: e.target.value as
+                  | "hourly"
+                  | "flat",
+              }))
+            }
+          >
+            <option value="hourly">Hourly Rate</option>
+            <option value="flat">Flat Rate</option>
+          </select>
+
+          {form.billingType === "flat" && (
+            <>
+              <label>Flat Rate</label>
+              <input
+                className="input"
+                type="number"
+                placeholder="Enter flat visit rate"
+                value={form.flatRate}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    flatRate: e.target.value,
+                  }))
+                }
+              />
+            </>
+          )}
+
+          <div className="modal-actions">
+            <button
+              className="btn"
+              onClick={() => {
+                setOpen(false);
+                resetForm();
               }}
             >
-              <option value="">Select Employee</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                </option>
-              ))}
-            </select>
+              Cancel
+            </button>
 
-            <input
-              type="datetime-local"
-              value={form.start}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, start: e.target.value }))
-              }
-              style={inputStyle}
-            />
-
-            <input
-              type="datetime-local"
-              value={form.end}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, end: e.target.value }))
-              }
-              style={inputStyle}
-            />
-
-            <div style={modalActions}>
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  resetForm();
-                }}
-              >
-                Cancel
-              </button>
-
-              <button style={primaryBtn} onClick={handleCreate}>
-                Create
-              </button>
-            </div>
+            <button className="btn-primary" onClick={handleSaveVisit}>
+              {editing ? "Update" : "Create"}
+            </button>
           </div>
         </div>
-      )}
-    </div>
-  );
+      </div>
+    )}
+  </div>
+);
 }
-
-/* ================= STYLES ================= */
-
-const inputStyle = {
-  width: "100%",
-  padding: "10px",
-  marginTop: "10px",
-  borderRadius: "8px",
-  border: "1px solid var(--border)",
-};
-
-const modalActions = {
-  display: "flex",
-  justifyContent: "flex-end",
-  gap: "10px",
-  marginTop: "15px",
-};
-
-const primaryBtn = {
-  background: "var(--primary)",
-  color: "white",
-  padding: "8px 12px",
-  borderRadius: "8px",
-  border: "none",
-};
-
-const actionPrimary = {
-  padding: "6px 10px",
-  borderRadius: "8px",
-  border: "1px solid var(--border)",
-  background: "var(--card)",
-  color: "var(--text)",
-  cursor: "pointer",
-  fontSize: "12px",
-};
-
-const actionDanger = {
-  padding: "6px 10px",
-  borderRadius: "8px",
-  border: "1px solid rgba(239,68,68,0.3)",
-  background: "rgba(239,68,68,0.1)",
-  color: "#ef4444",
-  cursor: "pointer",
-  fontSize: "12px",
-};
 
 /* ================= TIME ================= */
 

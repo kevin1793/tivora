@@ -14,30 +14,34 @@ import {
 export type Visit = {
   id: string;
 
-  patientId: string;
   employeeId: string;
 
-  start: string; // ISO string
-  end: string;   // ISO string
+  start: string;
+  end: string;
 
   status: "scheduled" | "completed" | "cancelled";
 
   notes?: string;
+
+  billingType: "hourly" | "flat";
+  nurseHourlyRateAtTime: number;
+  flatRate?: number | null;
 
   createdAt?: any;
   updatedAt?: any;
 };
 
 export type CreateVisitPayload = {
-  patientId: string;
   employeeId: string;
 
   start: string;
   end: string;
 
-  status?: Visit["status"];
-
   notes?: string;
+
+  billingType: "hourly" | "flat";
+  nurseHourlyRateAtTime: number;
+  flatRate?: number;
 };
 
 /* ================= COLLECTION ================= */
@@ -55,7 +59,6 @@ export async function getVisits(): Promise<Visit[]> {
     return {
       id: docSnap.id,
 
-      patientId: data.patientId ?? "",
       employeeId: data.employeeId ?? "",
 
       start: data.start ?? "",
@@ -64,6 +67,10 @@ export async function getVisits(): Promise<Visit[]> {
       status: data.status ?? "scheduled",
 
       notes: data.notes ?? "",
+
+      billingType: data.billingType ?? "hourly",
+      nurseHourlyRateAtTime: data.nurseHourlyRateAtTime ?? 0,
+      flatRate: data.flatRate ?? null,
 
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
@@ -75,15 +82,18 @@ export async function getVisits(): Promise<Visit[]> {
 
 export async function createVisit(payload: CreateVisitPayload) {
   const docRef = await addDoc(collection(db, VISITS_COLLECTION), {
-    patientId: payload.patientId,
     employeeId: payload.employeeId,
 
     start: payload.start,
     end: payload.end,
 
-    status: payload.status ?? "scheduled",
+    status: "scheduled",
 
     notes: payload.notes ?? "",
+
+    billingType: payload.billingType,
+    nurseHourlyRateAtTime: payload.nurseHourlyRateAtTime,
+    flatRate: payload.flatRate ?? null,
 
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
