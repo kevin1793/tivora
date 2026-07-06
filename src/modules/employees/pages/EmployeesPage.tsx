@@ -5,11 +5,13 @@ import {
   createEmployee,
   type Employee,
 } from "../services/employeeService";
+import { useSearchQueryParam } from "../../../utils/useSearchQueryParam";
 
 export default function EmployeesPage() {
   const { can } = usePermissions();
 
   const [search, setSearch] = useState("");
+  useSearchQueryParam(setSearch);
   const [open, setOpen] = useState(false);
 
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -45,8 +47,9 @@ export default function EmployeesPage() {
     const nameMatch = emp.name?.toLowerCase().includes(q);
     const emailMatch = emp.email?.toLowerCase().includes(q);
     const roleMatch = emp.role?.toLowerCase().includes(q);
+    const idMatch = emp.id.toLowerCase().includes(q);
 
-    return nameMatch || emailMatch || roleMatch;
+    return nameMatch || emailMatch || roleMatch || idMatch;
   });
 
   /* ================= CREATE EMPLOYEE ================= */

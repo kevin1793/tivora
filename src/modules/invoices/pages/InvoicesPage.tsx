@@ -6,6 +6,8 @@ import {
   deleteInvoice,
   type Invoice,
 } from "../services/invoiceService";
+import { parseLocalDate } from "../../../utils/dateUtils";
+import { useSearchQueryParam } from "../../../utils/useSearchQueryParam";
 
 
 import "../../shared/styles/page.css";
@@ -84,6 +86,7 @@ const dateOptions = [
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [search, setSearch] = useState("");
+  useSearchQueryParam(setSearch);
   const [modalMode, setModalMode] =
   useState<"edit" | "status" | null>(null);
   
@@ -91,13 +94,22 @@ export default function InvoicesPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Invoice | null>(null);
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<{
+    invoiceNumber: string;
+    customer: string;
+    amount: string;
+    date: string;
+    dueDate: string;
+    notes: string;
+    status: Invoice["status"];
+  }>({
     invoiceNumber: "",
     customer: "",
     amount: "",
     date: "",
     dueDate: "",
     notes: "",
+    status: "draft",
   });
 
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +135,7 @@ export default function InvoicesPage() {
       date: editing.date ?? "",
       dueDate: editing.dueDate ?? "",
       notes: editing.notes ?? "",
+      status: editing.status ?? "draft",
     });
   }
 }, [open, modalMode, editing]);
@@ -160,6 +173,7 @@ function openCreate() {
     date: "",
     dueDate: "",
     notes: "",
+    status: "draft",
   });
 
   setModalMode("edit");
@@ -176,6 +190,7 @@ function openCreate() {
     date: inv.date,
     dueDate: inv.dueDate,
     notes: inv.notes || "",
+    status: inv.status ?? "draft",
   });
 
   setModalMode("edit");
@@ -206,6 +221,7 @@ function openCreate() {
         date: form.date,
         dueDate: form.dueDate,
         notes: form.notes,
+        status: form.status,
       });
     } else {
       await createInvoice({
@@ -215,6 +231,7 @@ function openCreate() {
         date: form.date,
         dueDate: form.dueDate,
         notes: form.notes,
+        status: form.status,
       });
     }
 
@@ -231,12 +248,14 @@ function openCreate() {
 const filtered = useMemo(() => {
   const now = new Date();
 
-  return invoices.filter((inv) => {
-    const invoiceDate = new Date(inv.date);
+  return invoices
+    .filter((inv) => {
+    const invoiceDate = parseLocalDate(inv.date);
 
     const matchesSearch =
       (inv.customer || "").toLowerCase().includes(search.toLowerCase()) ||
-      (inv.invoiceNumber || "").toLowerCase().includes(search.toLowerCase());
+      (inv.invoiceNumber || "").toLowerCase().includes(search.toLowerCase()) ||
+      inv.id.toLowerCase().includes(search.toLowerCase());
 
     const matchesStatus =
       statusFilter === "all" ? true : inv.status === statusFilter;
@@ -265,7 +284,10 @@ const filtered = useMemo(() => {
     }
 
     return matchesSearch && matchesStatus && matchesDate;
-  });
+    })
+    .sort(
+      (a, b) => parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime()
+    );
 }, [invoices, search, statusFilter, dateFilter]);
 
   /* ================= UI ================= */
@@ -480,6 +502,26 @@ const filtered = useMemo(() => {
                 setForm({ ...form, dueDate: e.target.value })
               }
             />
+          </div>
+
+          <div className="field">
+            <label>Status</label>
+            <select
+              className="input"
+              value={form.status}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  status: e.target.value as Invoice["status"],
+                })
+              }
+            >
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="modal-actions">

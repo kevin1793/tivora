@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePermissions } from "../../../hooks/usePermissions";
+import { useSearchQueryParam } from "../../../utils/useSearchQueryParam";
 
 import {
   getPatients,
@@ -11,6 +12,7 @@ export default function PatientsPage() {
   const { can, loading } = usePermissions();
 
   const [search, setSearch] = useState("");
+  useSearchQueryParam(setSearch);
   const [open, setOpen] = useState(false);
   const [patients, setPatients] = useState<Patient[]>([]);
 
@@ -45,7 +47,8 @@ export default function PatientsPage() {
     return (
       p.name?.toLowerCase().includes(q) ||
       p.phone?.toLowerCase().includes(q) ||
-      p.email?.toLowerCase().includes(q)
+      p.email?.toLowerCase().includes(q) ||
+      p.id.toLowerCase().includes(q)
     );
   });
 

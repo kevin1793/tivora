@@ -6,6 +6,7 @@ import {
   deleteExpense,
   type Expense,
 } from "../services/expenseService";
+import { useSearchQueryParam } from "../../../utils/useSearchQueryParam";
 
 import "../../shared/styles/page.css";
 
@@ -77,6 +78,7 @@ const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const categoryOptions = [
     { label: "All", value: "all" },
     { label: "Software", value: "software" },
+    { label: "Subscriptions", value: "subscriptions" },
     { label: "Rent", value: "rent" },
     { label: "Marketing", value: "marketing" },
     { label: "Travel", value: "travel" },
@@ -92,6 +94,7 @@ const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [search, setSearch] = useState("");
+  useSearchQueryParam(setSearch);
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
@@ -154,11 +157,14 @@ const filtered = expenses.filter((e) => {
   const expenseDate = new Date(e.date);
 
   const matchesSearch =
-    e.title.toLowerCase().includes(search.toLowerCase());
+    e.title.toLowerCase().includes(search.toLowerCase()) ||
+    e.id.toLowerCase().includes(search.toLowerCase());
 
   const matchesCategory =
     categoryFilter === "all"
       ? true
+      : categoryFilter === "subscriptions"
+      ? e.category === "subscriptions" || e.recurring === true
       : e.category === categoryFilter;
 
   let matchesDate = true;

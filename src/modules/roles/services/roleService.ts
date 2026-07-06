@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 
 import { db } from "../../../firebase/firebase";
+import { logAction } from "../../logs/services/logService";
 
 /* ================= TYPES ================= */
 
@@ -48,6 +49,8 @@ export async function createRole(payload: CreateRolePayload) {
     createdAt: serverTimestamp(),
   });
 
+  await logAction({ module: "roles", action: "CREATE", recordId: docRef.id });
+
   return {
     id: docRef.id,
     ...payload,
@@ -77,6 +80,8 @@ export async function updateRole(
     ...payload,
     updatedAt: serverTimestamp(),
   });
+
+  await logAction({ module: "roles", action: "UPDATE", recordId: roleId });
 }
 
 /* ================= DELETE ================= */
@@ -84,6 +89,8 @@ export async function updateRole(
 export async function deleteRole(roleId: string) {
   const ref = doc(db, "roles", roleId);
   await deleteDoc(ref);
+
+  await logAction({ module: "roles", action: "DELETE", recordId: roleId });
 }
 
 /* ================= INIT DEFAULT ROLE ================= */

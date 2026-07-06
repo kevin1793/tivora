@@ -29,6 +29,7 @@ import VisitsPage from "./modules/visits/pages/VisitsPage";
 import PatientsPage from "./modules/patients/pages/PatientsPage";
 import ClaimsPage from "./modules/claims/pages/ClaimsPage";
 import FinanceDashboard from "./modules/dashboard/pages/FinanceDashboard";
+import IntentEnginePage from "./modules/intent-engine/pages/intentEnginePage";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -50,6 +51,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             >
               <Route path="/" element={<DashboardHome />} />
               <Route path="/finance-dashboard" element={<FinanceDashboard />} />
+              <Route path="/intent-engine" element={<IntentEnginePage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/roles" element={<RolesPage />} />

@@ -11,6 +11,7 @@ import {
 } from "../../../modules/visits/services/visitService";
 
 import { getEmployees } from "../../../modules/employees/services/employeeService";
+import { useSearchQueryParam } from "../../../utils/useSearchQueryParam";
 import "../../shared/styles/page.css";
 
 
@@ -18,6 +19,7 @@ export default function VisitsPage() {
   const { can } = usePermissions();
 
   const [search, setSearch] = useState("");
+  useSearchQueryParam(setSearch);
   const [open, setOpen] = useState(false);
 
   const [visits, setVisits] = useState<Visit[]>([]);
@@ -322,7 +324,8 @@ const filteredVisits = visits.filter((v) => {
   const q = search.toLowerCase();
 
   const matchesSearch =
-    getEmployeeName(v.employeeId).toLowerCase().includes(q);
+    getEmployeeName(v.employeeId).toLowerCase().includes(q) ||
+    v.id.toLowerCase().includes(q);
 
   const now = new Date();
   const visitDate = new Date(v.start);

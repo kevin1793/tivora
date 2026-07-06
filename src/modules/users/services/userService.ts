@@ -9,6 +9,7 @@ import {
   serverTimestamp,
   getDoc
 } from "firebase/firestore";
+import { logAction } from "../../logs/services/logService";
 
 /* ================= TYPES ================= */
 
@@ -58,6 +59,8 @@ export async function createUser(payload: CreateUserPayload) {
     createdAt: serverTimestamp(),
   });
 
+  await logAction({ module: "users", action: "CREATE", recordId: docRef.id });
+
   return {
     id: docRef.id,
     ...payload,
@@ -76,6 +79,8 @@ export async function updateUser(
     ...payload,
     updatedAt: serverTimestamp(),
   });
+
+  await logAction({ module: "users", action: "UPDATE", recordId: userId });
 }
 
 /* ================= DELETE ================= */
@@ -83,6 +88,8 @@ export async function updateUser(
 export async function deleteUser(userId: string) {
   const ref = doc(db, "users", userId);
   await deleteDoc(ref);
+
+  await logAction({ module: "users", action: "DELETE", recordId: userId });
 }
 
 export async function getUserProfile(userId: string): Promise<User | null> {

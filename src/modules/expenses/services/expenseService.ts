@@ -8,6 +8,7 @@ import {
   doc,
   serverTimestamp,
 } from "firebase/firestore";
+import { logAction } from "../../logs/services/logService";
 
 /* ================= TYPES ================= */
 
@@ -83,6 +84,8 @@ export async function createExpense(payload: Omit<Expense, "id">) {
     updatedAt: serverTimestamp(),
   });
 
+  await logAction({ module: "expenses", action: "CREATE", recordId: ref.id });
+
   return {
     id: ref.id,
     ...payload,
@@ -101,6 +104,8 @@ export async function updateExpense(
     ...payload,
     updatedAt: serverTimestamp(),
   });
+
+  await logAction({ module: "expenses", action: "UPDATE", recordId: id });
 }
 
 /* ================= DELETE ================= */
@@ -108,4 +113,6 @@ export async function updateExpense(
 export async function deleteExpense(id: string) {
   const ref = doc(db, COLLECTION, id);
   await deleteDoc(ref);
+
+  await logAction({ module: "expenses", action: "DELETE", recordId: id });
 }

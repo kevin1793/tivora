@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePermissions } from "../../../hooks/usePermissions";
 import { formatDate } from "../../../utils/utils";
+import { useSearchQueryParam } from "../../../utils/useSearchQueryParam";
 import {
   getClaims,
   type Claim,
@@ -54,6 +55,7 @@ const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(null);
   } | null>(null);
 
   const [search, setSearch] = useState("");
+  useSearchQueryParam(setSearch);
   const [open, setOpen] = useState(false);
 
   const [claims, setClaims] = useState<Claim[]>([]);
@@ -213,7 +215,8 @@ const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(null);
 
     const matchesSearch =
       String(c.amount).includes(q) ||
-      CLAIM_STATUS_LABELS[c.state]?.toLowerCase().includes(q);
+      CLAIM_STATUS_LABELS[c.state]?.toLowerCase().includes(q) ||
+      c.id.toLowerCase().includes(q);
 
     const now = new Date();
     const claimDate = new Date(c.date);
@@ -260,6 +263,19 @@ const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(null);
 
     return matchesSearch && matchesDate;
   });
+
+  // const totalAmount = filtered.reduce((sum, c) => sum + (c.amount || 0), 0);
+
+  const totalAmount = filtered.reduce((sum, c) => sum + (c.amount || 0), 0);
+
+  const paidAmount = useMemo(() => {
+    return filtered.reduce((sum, c) => {
+      if (c.state === "paid") return sum + (c.amount ?? 0);
+      if (c.state === "partially_paid") return sum + (c.paidAmount ?? 0);
+      return sum;
+    }, 0);
+  }, [filtered]);
+
 
   /* ================= STATUS STYLE ================= */
 
@@ -334,6 +350,12 @@ const [sortDirection, setSortDirection] = useState<"asc" | "desc" | null>(null);
             ))}
           </div>
         </div>
+
+        {/* NEW TOTAL DISPLAY */}
+  <div className="total-summary" style={{ fontWeight: 'bold' }}>
+    Total: ${totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })} |
+    Paid: ${paidAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+  </div>
       </div>
 
       {/* TABLE */}

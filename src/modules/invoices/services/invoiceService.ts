@@ -8,6 +8,7 @@ import {
   deleteDoc,
   serverTimestamp,
 } from "firebase/firestore";
+import { logAction } from "../../logs/services/logService";
 
 /* ================= TYPES ================= */
 
@@ -64,18 +65,27 @@ export async function createInvoice(payload: {
   date: string;
   dueDate: string;
   notes?: string;
+  status?: Invoice["status"];
 }) {
+  const status = payload.status ?? "draft";
+
   const docRef = await addDoc(collection(db, INVOICES_COLLECTION), {
     ...payload,
-    status: "draft",
+    status,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
+  });
+
+  await logAction({
+    module: "invoices",
+    action: "CREATE",
+    recordId: docRef.id,
   });
 
   return {
     id: docRef.id,
     ...payload,
-    status: "draft",
+    status,
   };
 }
 
@@ -91,6 +101,8 @@ export async function updateInvoiceStatus(
     status,
     updatedAt: serverTimestamp(),
   });
+
+  await logAction({ module: "invoices", action: "UPDATE", recordId: id });
 }
 
 /* ================= DELETE ================= */
@@ -98,6 +110,8 @@ export async function updateInvoiceStatus(
 export async function deleteInvoice(id: string) {
   const ref = doc(db, INVOICES_COLLECTION, id);
   await deleteDoc(ref);
+
+  await logAction({ module: "invoices", action: "DELETE", recordId: id });
 }
 
 export async function updateInvoice(
@@ -110,4 +124,6 @@ export async function updateInvoice(
     ...updates,
     updatedAt: serverTimestamp(),
   });
+
+  await logAction({ module: "invoices", action: "UPDATE", recordId: id });
 }

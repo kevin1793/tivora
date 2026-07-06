@@ -9,6 +9,7 @@ import {
   deleteDoc,
   serverTimestamp,
 } from "firebase/firestore";
+import { logAction } from "../../logs/services/logService";
 
 /* ================= TYPES ================= */
 
@@ -61,6 +62,8 @@ export async function createClaim(payload: {
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+
+  await logAction({ module: "claims", action: "CREATE", recordId: docRef.id });
 
   return {
     id: docRef.id,
@@ -116,6 +119,8 @@ if (typeof partialAmount === "number") {
 
   await updateDoc(ref, updates);
 
+  await logAction({ module: "claims", action: "UPDATE", recordId: id });
+
   return {
     ...data,
     ...updates,
@@ -130,4 +135,6 @@ if (typeof partialAmount === "number") {
 export async function deleteClaim(claimId: string) {
   const ref = doc(db, CLAIMS_COLLECTION, claimId);
   await deleteDoc(ref);
+
+  await logAction({ module: "claims", action: "DELETE", recordId: claimId });
 }

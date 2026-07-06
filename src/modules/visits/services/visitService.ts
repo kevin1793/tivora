@@ -8,6 +8,7 @@ import {
   deleteDoc,
   serverTimestamp,
 } from "firebase/firestore";
+import { logAction } from "../../logs/services/logService";
 
 /* ================= TYPES ================= */
 
@@ -99,6 +100,8 @@ export async function createVisit(payload: CreateVisitPayload) {
     updatedAt: serverTimestamp(),
   });
 
+  await logAction({ module: "visits", action: "CREATE", recordId: docRef.id });
+
   return {
     id: docRef.id,
     ...payload,
@@ -117,6 +120,8 @@ export async function updateVisit(
     ...payload,
     updatedAt: serverTimestamp(),
   });
+
+  await logAction({ module: "visits", action: "UPDATE", recordId: visitId });
 }
 
 /* ================= DELETE ================= */
@@ -124,6 +129,8 @@ export async function updateVisit(
 export async function deleteVisit(visitId: string) {
   const ref = doc(db, VISITS_COLLECTION, visitId);
   await deleteDoc(ref);
+
+  await logAction({ module: "visits", action: "DELETE", recordId: visitId });
 }
 
 export async function updateVisitStatus(
@@ -136,4 +143,6 @@ export async function updateVisitStatus(
     status,
     updatedAt: serverTimestamp(),
   });
+
+  await logAction({ module: "visits", action: "UPDATE", recordId: visitId });
 }

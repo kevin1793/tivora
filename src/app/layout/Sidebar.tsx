@@ -14,6 +14,7 @@ import {
   CalendarClock,
   ReceiptText,
   Heart,
+  Command,
 } from "lucide-react";
 
 import { logout } from "../../modules/auth/auth";
@@ -51,6 +52,11 @@ export default function Sidebar({ collapsed }: { collapsed: boolean }) {
           <NavLink to="/finance-dashboard" className="sidebar__link">
             <LayoutDashboard size={18} />
             {!collapsed && <span>Finance Dashboard</span>}
+          </NavLink>
+
+          <NavLink to="/intent-engine" className="sidebar__link">
+            <Command size={18} />
+            {!collapsed && <span>Intent Engine</span>}
           </NavLink>
         </div>
 

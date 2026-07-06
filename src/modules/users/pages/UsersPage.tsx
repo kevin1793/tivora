@@ -2,11 +2,13 @@ import { usePermissions } from "../../../hooks/usePermissions";
 import { useEffect, useState } from "react";
 import { getUsers, createUser, type User } from "../services/userService";
 import { getRoles } from "../../roles/services/roleService";
+import { useSearchQueryParam } from "../../../utils/useSearchQueryParam";
 
 export default function UsersPage() {
   const { can } = usePermissions();
 
   const [search, setSearch] = useState("");
+  useSearchQueryParam(setSearch);
   const [open, setOpen] = useState(false);
 
   const [users, setUsers] = useState<User[]>([]);
@@ -58,8 +60,9 @@ export default function UsersPage() {
     const roleMatch = getRoleName(user.roleId)
       ?.toLowerCase()
       .includes(q);
+    const idMatch = user.id.toLowerCase().includes(q);
 
-    return emailMatch || roleMatch;
+    return emailMatch || roleMatch || idMatch;
   });
 
   /* ================= CREATE USER ================= */

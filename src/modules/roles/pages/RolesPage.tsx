@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { createRole, getRoles } from "../services/roleService";
+import { useSearchQueryParam } from "../../../utils/useSearchQueryParam";
 
 type Role = {
   id: string;
@@ -31,6 +32,8 @@ export default function RolesPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  useSearchQueryParam(setSearch);
 
   const [form, setForm] = useState({
     name: "",
@@ -50,6 +53,15 @@ export default function RolesPage() {
 
     loadRoles();
   }, []);
+
+  const q = search.toLowerCase();
+
+  const filteredRoles = roles.filter(
+    (role) =>
+      role.name.toLowerCase().includes(q) ||
+      role.description.toLowerCase().includes(q) ||
+      role.id.toLowerCase().includes(q)
+  );
 
   function togglePermission(key: string) {
     setForm((prev) => ({
@@ -87,7 +99,14 @@ export default function RolesPage() {
       <h1 style={{ marginBottom: "10px" }}>Roles</h1>
 
       {/* HEADER ACTION */}
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "15px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "15px" }}>
+        <input
+          placeholder="Search roles..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={inputStyle}
+        />
+
         <button onClick={() => setOpen(true)} style={primaryBtn}>
           + Create Role
         </button>
@@ -96,7 +115,7 @@ export default function RolesPage() {
       <div style={{ display: "flex", gap: "20px" }}>
         {/* LEFT LIST */}
         <div style={{ flex: 1 }}>
-          {roles.map((role) => (
+          {filteredRoles.map((role) => (
             <div
               key={role.id}
               onClick={() => setSelectedRole(role)}
